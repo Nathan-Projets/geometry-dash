@@ -12,6 +12,19 @@
 #include "irrKlang.h"
 using namespace irrklang;
 
+#include "resource_manager.hpp"
+#include "sprite_renderer.hpp"
+#include "text_renderer.hpp"
+
+enum GameState
+{
+    GAME_MENU,
+    GAME_MENU_CUBE,
+    GAME_MENU_LEVEL,
+    GAME_MENU_EDITOR,
+    GAME_ACTIVE
+};
+
 class Game
 {
 public:
@@ -33,6 +46,7 @@ public:
 
 private:
     unsigned int WindowWidth, WindowHeight;
+    GameState State;
 };
 
 #endif

@@ -1,9 +1,12 @@
 add_library(
 	Engine
+	resource_manager.cpp
+	text_renderer.cpp
+	sprite_renderer.cpp
+	shader.cpp
+	texture.cpp
 	utilities.hpp
-	test.cpp
 )
 
-# target_include_directories(Engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-# target_link_libraries(Engine PUBLIC TCLAP glad glfw glm stb freetype ${IRRKLANG_LIBRARY})
-
+target_include_directories(Engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(Engine PUBLIC glad glfw glm stb freetype ${IRRKLANG_LIBRARY})

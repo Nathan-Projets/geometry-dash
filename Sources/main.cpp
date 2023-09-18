@@ -59,7 +59,7 @@ int main(int argc, char const *argv[])
 
         game.Update(deltaTime);
 
-        glClearColor(0.961f, 0.733f, 0.106f, 1.0f);
+        glClearColor(0.102f, 0.306f, 0.631f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
 
         game.Render();
