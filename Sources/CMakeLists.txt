@@ -1,0 +1,16 @@
+add_executable(
+    ${PROJECT_NAME}
+    main.cpp
+    env.hpp
+    game.cpp
+)
+
+target_link_libraries(${PROJECT_NAME} PRIVATE Engine glfw glad glm stb freetype irrKlang)
+
+# Copy every resources
+add_custom_target(copy_assets
+    COMMAND ${CMAKE_COMMAND} -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE} -P ${CMAKE_CURRENT_SOURCE_DIR}/copy-assets.cmake ${PROBLEM}
+)
+add_dependencies(${PROJECT_NAME} copy_assets)
+
+target_compile_definitions(${PROJECT_NAME} PRIVATE TEXTURE_DIR="${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/Resources/Textures")

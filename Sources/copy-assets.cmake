@@ -1,0 +1,7 @@
+if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+    file(COPY ${CMAKE_CURRENT_LIST_DIR}/Resources DESTINATION ${CMAKE_BINARY_DIR}/../bin/Debug)
+elseif(CMAKE_BUILD_TYPE STREQUAL "Release")
+    file(COPY ${CMAKE_CURRENT_LIST_DIR}/Resources DESTINATION ${CMAKE_BINARY_DIR}/../bin/Release)
+else()
+    message("No Build mode information, can't copy resources.")
+endif()
