@@ -1,5 +1,5 @@
-#ifndef TEXT_RENDERER_H
-#define TEXT_RENDERER_H
+#ifndef TEXT_RENDERER_HPP
+#define TEXT_RENDERER_HPP
 
 #include <map>
 #include <iostream>
@@ -40,14 +40,21 @@ public:
     std::map<char, Character> Characters;
     // shader used for text rendering
     Shader TextShader;
+    glm::mat<4, 4, glm::f32, glm::packed_highp> Projection;
     // constructor
     TextRenderer(unsigned int width, unsigned int height);
+    ~TextRenderer();
     // pre-compiles a list of characters from the given font
     void Load(std::string font, unsigned int fontSize);
     // renders a string of text using the precompiled list of characters
     int RenderText(std::string text, float x, float y, float scale, glm::vec3 color = glm::vec3(1.0f));
-
     void RenderText(std::string text, float x, float y, float scale, glm::vec3 color = glm::vec3(1.0f), int align = 0);
+
+    auto getCharacters() { return this->Characters; }
+    auto getProjection() { return this->Projection; }
+
+    // calculate how much pixels the text will take on the screen
+    glm::vec2 computeSizeText(std::string content, float scale);
 
 private:
     // render state

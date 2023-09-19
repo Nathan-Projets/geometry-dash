@@ -67,6 +67,8 @@ int main(int argc, char const *argv[])
         glfwSwapBuffers(window);
     }
 
+    ResourceManager::Clear();
+
     glfwTerminate();
     return 0;
 }

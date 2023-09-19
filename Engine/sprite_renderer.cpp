@@ -25,6 +25,8 @@ void SpriteRenderer::DrawSprite(Texture2D &texture, glm::vec2 position, glm::vec
     model = glm::scale(model, glm::vec3(size, 1.0f)); // last scale
 
     this->shader.SetMatrix4("model", model);
+    this->shader.SetInteger("useBGColor", 1);
+    this->shader.SetInteger("textureToggle", 1);
 
     // render textured quad
     this->shader.SetVector3f("spriteColor", color);
@@ -41,16 +43,15 @@ void SpriteRenderer::initRenderData()
 {
     // configure VAO/VBO
     unsigned int VBO;
-    float vertices[] = { 
+    float vertices[] = {
         // pos      // tex
         0.0f, 1.0f, 0.0f, 1.0f,
         1.0f, 0.0f, 1.0f, 0.0f,
-        0.0f, 0.0f, 0.0f, 0.0f, 
-    
+        0.0f, 0.0f, 0.0f, 0.0f,
+
         0.0f, 1.0f, 0.0f, 1.0f,
         1.0f, 1.0f, 1.0f, 1.0f,
-        1.0f, 0.0f, 1.0f, 0.0f
-    };
+        1.0f, 0.0f, 1.0f, 0.0f};
 
     glGenVertexArrays(1, &this->quadVAO);
     glGenBuffers(1, &VBO);

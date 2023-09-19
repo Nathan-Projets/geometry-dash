@@ -4,7 +4,8 @@ TextRenderer::TextRenderer(unsigned int width, unsigned int height)
 {
     // load and configure shader
     this->TextShader = ResourceManager::LoadShader("Resources/Shaders/text_2d.vs", "Resources/Shaders/text_2d.frag", nullptr, "text");
-    this->TextShader.SetMatrix4("projection", glm::ortho(0.0f, static_cast<float>(width), static_cast<float>(height), 0.0f), true);
+    this->Projection = glm::ortho(0.0f, static_cast<float>(width), static_cast<float>(height), 0.0f);
+    this->TextShader.SetMatrix4("projection", this->Projection, true);
     this->TextShader.SetInteger("text", 0);
     // configure VAO/VBO for texture quads
     glGenVertexArrays(1, &this->VAO);
@@ -16,6 +17,12 @@ TextRenderer::TextRenderer(unsigned int width, unsigned int height)
     glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, 4 * sizeof(float), 0);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     glBindVertexArray(0);
+}
+
+TextRenderer::~TextRenderer()
+{
+    glDeleteVertexArrays(1, &this->VAO);
+    glDeleteBuffers(1, &this->VBO);
 }
 
 void TextRenderer::Load(std::string font, unsigned int fontSize)
@@ -67,7 +74,8 @@ void TextRenderer::Load(std::string font, unsigned int fontSize)
         Character character = {
             texture,
             glm::ivec2(face->glyph->bitmap.width, face->glyph->bitmap.rows),
-            glm::ivec2(face->glyph->bitmap_left, face->glyph->bitmap_top), static_cast<unsigned int>(face->glyph->advance.x)};
+            glm::ivec2(face->glyph->bitmap_left, face->glyph->bitmap_top),
+            static_cast<unsigned int>(face->glyph->advance.x)};
         Characters.insert(std::pair<char, Character>(c, character));
     }
     glBindTexture(GL_TEXTURE_2D, 0);
@@ -162,8 +170,7 @@ void TextRenderer::RenderText(std::string text, float x, float y, float scale, g
 
             {xpos - halfSize, ypos + h, 0.0f, 1.0f},
             {xpos - halfSize + w, ypos + h, 1.0f, 1.0f},
-            {xpos - halfSize + w, ypos, 1.0f, 0.0f}
-        };
+            {xpos - halfSize + w, ypos, 1.0f, 0.0f}};
 
         glBindTexture(GL_TEXTURE_2D, ch.TextureID);
         glBindBuffer(GL_ARRAY_BUFFER, this->VBO);
@@ -177,4 +184,26 @@ void TextRenderer::RenderText(std::string text, float x, float y, float scale, g
 
     glBindVertexArray(0);
     glBindTexture(GL_TEXTURE_2D, 0);
+}
+
+glm::vec2 TextRenderer::computeSizeText(std::string content, float scale)
+{
+    glm::vec2 size(0.0f, 0.0f);
+
+    std::string::const_iterator c;
+    for (c = content.begin(); c != content.end(); c++)
+    {
+        Character ch = Characters[*c];
+
+        float h = ch.Size.y * scale;
+        if (h > size.y)
+        {
+            size.y = h;
+        }
+
+        int shift = (ch.Advance >> 6) * scale;
+        size.x += shift;
+    }
+
+    return size;
 }

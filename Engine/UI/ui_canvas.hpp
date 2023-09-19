@@ -1,0 +1,38 @@
+#ifndef UI_CANVAS_HPP
+#define UI_CANVAS_HPP
+
+#include <iostream>
+#include <vector>
+
+#include "ui_element.hpp"
+#include "sprite_renderer.hpp"
+
+enum Layout
+{
+    HORIZONTAL,
+    VERTICAL
+};
+
+class UICanvas
+{
+public:
+    UICanvas(std::string name);
+    UICanvas(std::string name, Layout type);
+    ~UICanvas();
+
+    void AddElement(UIElement *element);
+    void Render();
+
+    void setName(std::string name) { this->Name = name; }
+    void setType(Layout type) { this->Type = type; }
+
+    std::string getName() const { return this->Name; }
+    Layout getType() const { return this->Type; }
+
+private:
+    std::vector<UIElement *> Elements;
+    std::string Name;
+    Layout Type;
+};
+
+#endif

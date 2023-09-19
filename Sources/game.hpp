@@ -15,6 +15,9 @@ using namespace irrklang;
 #include "resource_manager.hpp"
 #include "sprite_renderer.hpp"
 #include "text_renderer.hpp"
+#include "ui_renderer.hpp"
+#include "ui_button.hpp"
+#include "ui_text.hpp"
 
 enum GameState
 {
