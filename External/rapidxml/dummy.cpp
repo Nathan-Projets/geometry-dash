@@ -1,0 +1,1 @@
+// Is not used for anything, just to keep warning about cmake linker language quiet

@@ -3,9 +3,11 @@ add_executable(
     main.cpp
     env.hpp
     game.cpp
+    game_object.cpp
+    game_level.cpp
 )
 
-target_link_libraries(${PROJECT_NAME} PRIVATE Engine UIEngine glfw glad glm stb freetype irrKlang)
+target_link_libraries(${PROJECT_NAME} PRIVATE Engine UIEngine glfw glad glm stb freetype irrKlang rapidxml)
 
 # Copy every resources
 add_custom_target(copy_assets

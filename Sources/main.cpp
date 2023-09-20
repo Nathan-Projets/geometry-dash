@@ -1,5 +1,19 @@
 #include <iostream>
 
+// Debug
+
+#ifdef _WIN32
+#define DEBUG_BREAK() __debugbreak()
+#define EXPORT_FN __declspec(dllexport)
+#elif __linux__
+#define DEBUG_BREAK() __builtin_debugtrap()
+#define EXPORT_FN
+#elif __APPLE__
+#define DEBUG_BREAK() __builtin_trap()
+#define EXPORT_FN
+#endif
+
+#include "utilities.hpp"
 #include "env.hpp"
 #include "game.hpp"
 
@@ -47,8 +61,6 @@ int main(int argc, char const *argv[])
 
     while (!glfwWindowShouldClose(window))
     {
-        // calculate delta time
-        // --------------------
         float currentFrame = glfwGetTime();
         deltaTime = currentFrame - lastFrame;
         lastFrame = currentFrame;

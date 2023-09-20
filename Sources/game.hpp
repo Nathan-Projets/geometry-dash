@@ -19,6 +19,8 @@ using namespace irrklang;
 #include "ui_button.hpp"
 #include "ui_text.hpp"
 
+#include "game_level.hpp"
+
 enum GameState
 {
     GAME_MENU,
@@ -46,6 +48,10 @@ public:
     // Inputs
     bool Keys[1024];
     bool KeysProcessed[1024];
+
+    // Levels
+    std::vector<GameLevel> Levels;
+    unsigned int Level;
 
 private:
     unsigned int WindowWidth, WindowHeight;

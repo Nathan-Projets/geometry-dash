@@ -28,6 +28,7 @@ add_subdirectory(External/glm)
 add_subdirectory(External/stb)
 add_subdirectory(External/freetype)
 add_subdirectory(External/irrKlang)
+add_subdirectory(External/rapidxml)
 
 # Includes Engine sources
 

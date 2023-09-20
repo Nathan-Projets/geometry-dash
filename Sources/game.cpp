@@ -5,7 +5,15 @@ SpriteRenderer *Renderer;
 TextRenderer *TxtRenderer;
 ISoundEngine *SoundEngine = createIrrKlangDevice();
 
+/**
+ * Global constant
+ */
+
 const glm::vec3 primaryBackgroundColor = glm::vec3(0.0f, 0.49f, 1.0f);
+const glm::vec3 primaryGroundColor = glm::vec3(0.0f, 0.0f, 1.0f);
+const glm::vec3 titleColor = glm::vec3(1.0f, 0.725f, 0.0f);
+const glm::vec3 primaryColor = glm::vec3(1.0f);
+const glm::vec3 secondaryColor = glm::vec3(0.839f, 0.839f, 0.839f);
 
 Game::Game(unsigned int width, unsigned int height) : WindowWidth(width), WindowHeight(height), State(GAME_MENU), Keys()
 {
@@ -29,6 +37,11 @@ void Game::Init()
     ResourceManager::GetShader("sprite").SetMatrix4("projection", projection);
 
     ResourceManager::LoadTexture("Resources/Textures/menu_bg_hd.png", true, "background");
+    ResourceManager::LoadTexture("Resources/Textures/ground.png", true, "ground");
+
+    ResourceManager::LoadTexture("Resources/Textures/Sprite-cube-first-part.png", true, "cube1");
+    ResourceManager::LoadTexture("Resources/Textures/Sprite-cube-second-part.png", true, "cube1.2");
+    ResourceManager::LoadTexture("Resources/Textures/Sprite-cube-outline.png", true, "cube1.3");
 
     Renderer = new SpriteRenderer(ResourceManager::GetShader("sprite"));
 
@@ -38,17 +51,16 @@ void Game::Init()
     uiRenderer = new UIRenderer();
 
     // Interfaces in static, after a while it should load from a file (XML ? HTML ?)
-    // And add Layout to the Canvas 
+    // And add Layout to the Canvas
 
-    const glm::vec3 titleColor = glm::vec3(1.0f, 0.725f, 0.0f);
+    /**************************
+     ********* MENU ***********
+     **************************/
 
     UIText *titleText = new UIText(std::string("GEOMETRY DASH"), 1.0f, TxtRenderer);
     glm::vec2 titleSize = TxtRenderer->computeSizeText(titleText->getContent(), titleText->getScale());
     titleText->setPosition(this->WindowWidth / 2 - titleSize.x / 2, 150.0f - titleSize.y / 2);
     titleText->setColor(titleColor);
-
-    const glm::vec3 primaryColor = glm::vec3(1.0f);
-    const glm::vec3 secondaryColor = glm::vec3(0.839f, 0.839f, 0.839f);
 
     UIText *playText = new UIText(std::string("PLAY!"), 0.8f, TxtRenderer);
     playText->setColor(primaryColor);
@@ -76,10 +88,36 @@ void Game::Init()
     canvasMenu->AddElement(playEditor);
 
     uiRenderer->AddCanvas(canvasMenu);
+
+    /**************************
+     ******** Levels **********
+     **************************/
+
+    GameLevel one;
+    one.Load("Resources/Levels/one.xml", this->WindowWidth, this->WindowHeight / 2);
+
+    this->Levels.push_back(one);
+    this->Level = 0;
 }
 
 void Game::ProcessInput(float dt)
 {
+    if (this->State == GAME_MENU)
+    {
+        if (this->Keys[GLFW_KEY_SPACE] && !this->KeysProcessed[GLFW_KEY_SPACE])
+        {
+            this->State = GAME_ACTIVE;
+            this->KeysProcessed[GLFW_KEY_SPACE] = true;
+        }
+    }
+    else if (this->State == GAME_ACTIVE)
+    {
+        if (this->Keys[GLFW_KEY_SPACE] && !this->KeysProcessed[GLFW_KEY_SPACE])
+        {
+            this->State = GAME_MENU;
+            this->KeysProcessed[GLFW_KEY_SPACE] = true;
+        }
+    }
 }
 
 void Game::Update(float dt)
@@ -90,8 +128,20 @@ void Game::Render()
 {
     if (this->State == GAME_MENU)
     {
-        Renderer->DrawSprite(ResourceManager::GetTexture("background"), glm::vec2(0.0f, 0.0f), glm::vec2(this->WindowWidth, this->WindowHeight), 0.0f, primaryBackgroundColor);
+        Renderer->DrawSprite(ResourceManager::GetTexture("background"), glm::vec2(0.0f, ((this->WindowWidth - this->WindowHeight) * -1.0f) / 2.0f), glm::vec2(this->WindowWidth, this->WindowWidth), 0.0f, primaryBackgroundColor);
         // TxtRenderer->RenderText("GEOMETRY DASH", this->WindowWidth / 2, 150.0f, 1.0f, glm::vec3(1.0f), Alignment::CENTER);
         uiRenderer->Render(std::string("Menu"));
+    }
+    else if (this->State == GAME_ACTIVE)
+    {
+        Renderer->DrawSprite(ResourceManager::GetTexture("background"), glm::vec2(0.0f, ((this->WindowWidth - this->WindowHeight) * -1.0f) / 2.0f), glm::vec2(this->WindowWidth, this->WindowWidth), 0.0f, primaryBackgroundColor);
+        int numberOfSprite = int(std::ceil(SPRITE_PER_WIDTH / 3.0f));
+        for (int i = 0; i < numberOfSprite; i++)
+        {
+            float x = i * 3 * (SCREEN_WIDTH / SPRITE_PER_WIDTH);
+            float y = this->WindowHeight - 2 * (SCREEN_HEIGHT / SPRITE_PER_HEIGHT);
+            Renderer->DrawSprite(ResourceManager::GetTexture("ground"), glm::vec2(x, y), glm::vec2(3 * (SCREEN_WIDTH / SPRITE_PER_WIDTH), 3 * (SCREEN_HEIGHT / SPRITE_PER_HEIGHT)), 0.0f, primaryGroundColor);
+        }
+        this->Levels[this->Level].Draw(*Renderer);
     }
 }
