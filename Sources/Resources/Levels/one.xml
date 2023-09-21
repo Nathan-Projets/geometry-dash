@@ -1,12 +1,9 @@
 <Level width="10" height="10">
+
+    <Tile id="0" x="10" y="2" />
+    <Tile id="0" x="11" y="2" />
+    <Tile id="0" x="12" y="2" />
+    <Tile id="0" x="13" y="2" />
+    <Tile id="1" x="13" y="3" />
     
-    <Row y="2">
-        <Tile id="0" x="10" />
-        <Tile id="0" x="11" />
-        <Tile id="0" x="12" />
-        <Tile id="0" x="13" />
-    </Row>
-    <Row y="3">
-        <Tile id="1" x="15" />
-    </Row>
 </Level>

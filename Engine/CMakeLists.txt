@@ -6,6 +6,8 @@ add_library(
 	shader.cpp
 	texture.cpp
 	utilities.hpp
+	camera.hpp
+	orthographic_camera.cpp
 )
 
 target_include_directories(Engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})

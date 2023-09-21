@@ -29,13 +29,13 @@ public:
     // loads level from file
     void Load(const char *file, unsigned int levelWidth, unsigned int levelHeight);
     // render level
-    void Draw(SpriteRenderer &renderer);
+    void Draw(SpriteRenderer &renderer, OrthographicCamera &camera);
     // check if the level is completed (all non-solid tiles are destroyed)
     bool IsCompleted();
 
 private:
     // initialize level from tile data
-    void Init(std::vector<std::vector<Bloc>> tileData, unsigned int levelWidth, unsigned int levelHeight);
+    void Init(std::vector<Bloc> tileData, unsigned int levelWidth, unsigned int levelHeight);
 };
 
 #endif

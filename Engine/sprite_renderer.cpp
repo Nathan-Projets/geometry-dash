@@ -11,7 +11,7 @@ SpriteRenderer::~SpriteRenderer()
     glDeleteVertexArrays(1, &this->quadVAO);
 }
 
-void SpriteRenderer::DrawSprite(Texture2D &texture, glm::vec2 position, glm::vec2 size, float rotate, glm::vec3 color)
+void SpriteRenderer::DrawSprite(OrthographicCamera &camera, Texture2D &texture, glm::vec2 position, glm::vec2 size, float rotate, glm::vec3 color)
 {
     // prepare transformations
     this->shader.Use();
@@ -25,6 +25,8 @@ void SpriteRenderer::DrawSprite(Texture2D &texture, glm::vec2 position, glm::vec
     model = glm::scale(model, glm::vec3(size, 1.0f)); // last scale
 
     this->shader.SetMatrix4("model", model);
+    this->shader.SetMatrix4("projection", camera.GetViewProjectionMatrix());
+
     this->shader.SetInteger("useBGColor", 1);
     this->shader.SetInteger("textureToggle", 1);
 

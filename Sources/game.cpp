@@ -5,6 +5,8 @@ SpriteRenderer *Renderer;
 TextRenderer *TxtRenderer;
 ISoundEngine *SoundEngine = createIrrKlangDevice();
 
+OrthographicCamera *Camera;
+
 /**
  * Global constant
  */
@@ -24,24 +26,40 @@ Game::~Game()
     delete Renderer;
     delete uiRenderer;
     delete TxtRenderer;
+    delete Camera;
     SoundEngine->drop();
 }
 
 void Game::Init()
 {
+    /**************************
+     ********* Camera *********
+     **************************/
+
+    OrthographicCamera::Frustrum frustrum = {0.0f, static_cast<float>(this->WindowWidth), static_cast<float>(this->WindowHeight), 0.0f, -1.0f, 1.0f};
+    Camera = new OrthographicCamera(frustrum);
+
+    /**************************
+     ******** Textures ********
+     **************************/
+
     ResourceManager::LoadShader("Resources/Shaders/sprite.vs", "Resources/Shaders/sprite.frag", nullptr, "sprite");
 
-    // camera
-    glm::mat4 projection = glm::ortho(0.0f, static_cast<float>(this->WindowWidth), static_cast<float>(this->WindowHeight), 0.0f, -1.0f, 1.0f);
     ResourceManager::GetShader("sprite").Use().SetInteger("image", 0);
-    ResourceManager::GetShader("sprite").SetMatrix4("projection", projection);
+    ResourceManager::GetShader("sprite").SetMatrix4("projection", Camera->GetViewProjectionMatrix());
 
     ResourceManager::LoadTexture("Resources/Textures/menu_bg_hd.png", true, "background");
     ResourceManager::LoadTexture("Resources/Textures/ground.png", true, "ground");
 
+    ResourceManager::LoadTexture("Resources/Textures/Sprite-spike-top.png", true, "spike");
+
     ResourceManager::LoadTexture("Resources/Textures/Sprite-cube-first-part.png", true, "cube1");
     ResourceManager::LoadTexture("Resources/Textures/Sprite-cube-second-part.png", true, "cube1.2");
     ResourceManager::LoadTexture("Resources/Textures/Sprite-cube-outline.png", true, "cube1.3");
+
+    /**************************
+     ******** Renderers *******
+     **************************/
 
     Renderer = new SpriteRenderer(ResourceManager::GetShader("sprite"));
 
@@ -50,11 +68,8 @@ void Game::Init()
 
     uiRenderer = new UIRenderer();
 
-    // Interfaces in static, after a while it should load from a file (XML ? HTML ?)
-    // And add Layout to the Canvas
-
     /**************************
-     ********* MENU ***********
+     ********* UI MENU ********
      **************************/
 
     UIText *titleText = new UIText(std::string("GEOMETRY DASH"), 1.0f, TxtRenderer);
@@ -90,11 +105,11 @@ void Game::Init()
     uiRenderer->AddCanvas(canvasMenu);
 
     /**************************
-     ******** Levels **********
+     ********* Levels *********
      **************************/
 
     GameLevel one;
-    one.Load("Resources/Levels/one.xml", this->WindowWidth, this->WindowHeight / 2);
+    one.Load("Resources/Levels/one.xml", this->WindowWidth, this->WindowHeight);
 
     this->Levels.push_back(one);
     this->Level = 0;
@@ -104,18 +119,18 @@ void Game::ProcessInput(float dt)
 {
     if (this->State == GAME_MENU)
     {
-        if (this->Keys[GLFW_KEY_SPACE] && !this->KeysProcessed[GLFW_KEY_SPACE])
+        if (this->Keys[GLFW_KEY_P] && !this->KeysProcessed[GLFW_KEY_P])
         {
             this->State = GAME_ACTIVE;
-            this->KeysProcessed[GLFW_KEY_SPACE] = true;
+            this->KeysProcessed[GLFW_KEY_P] = true;
         }
     }
     else if (this->State == GAME_ACTIVE)
     {
-        if (this->Keys[GLFW_KEY_SPACE] && !this->KeysProcessed[GLFW_KEY_SPACE])
+        if (this->Keys[GLFW_KEY_Q] && !this->KeysProcessed[GLFW_KEY_Q])
         {
             this->State = GAME_MENU;
-            this->KeysProcessed[GLFW_KEY_SPACE] = true;
+            this->KeysProcessed[GLFW_KEY_Q] = true;
         }
     }
 }
@@ -128,20 +143,21 @@ void Game::Render()
 {
     if (this->State == GAME_MENU)
     {
-        Renderer->DrawSprite(ResourceManager::GetTexture("background"), glm::vec2(0.0f, ((this->WindowWidth - this->WindowHeight) * -1.0f) / 2.0f), glm::vec2(this->WindowWidth, this->WindowWidth), 0.0f, primaryBackgroundColor);
-        // TxtRenderer->RenderText("GEOMETRY DASH", this->WindowWidth / 2, 150.0f, 1.0f, glm::vec3(1.0f), Alignment::CENTER);
+        Renderer->DrawSprite(*Camera, ResourceManager::GetTexture("background"), glm::vec2(0.0f, ((this->WindowWidth - this->WindowHeight) * -1.0f) / 2.0f), glm::vec2(this->WindowWidth, this->WindowWidth), 0.0f, primaryBackgroundColor);
         uiRenderer->Render(std::string("Menu"));
     }
     else if (this->State == GAME_ACTIVE)
     {
-        Renderer->DrawSprite(ResourceManager::GetTexture("background"), glm::vec2(0.0f, ((this->WindowWidth - this->WindowHeight) * -1.0f) / 2.0f), glm::vec2(this->WindowWidth, this->WindowWidth), 0.0f, primaryBackgroundColor);
+        Renderer->DrawSprite(*Camera, ResourceManager::GetTexture("background"), glm::vec2(0.0f, ((this->WindowWidth - this->WindowHeight) * -1.0f) / 2.0f), glm::vec2(this->WindowWidth, this->WindowWidth), 0.0f, primaryBackgroundColor);
         int numberOfSprite = int(std::ceil(SPRITE_PER_WIDTH / 3.0f));
         for (int i = 0; i < numberOfSprite; i++)
         {
-            float x = i * 3 * (SCREEN_WIDTH / SPRITE_PER_WIDTH);
-            float y = this->WindowHeight - 2 * (SCREEN_HEIGHT / SPRITE_PER_HEIGHT);
-            Renderer->DrawSprite(ResourceManager::GetTexture("ground"), glm::vec2(x, y), glm::vec2(3 * (SCREEN_WIDTH / SPRITE_PER_WIDTH), 3 * (SCREEN_HEIGHT / SPRITE_PER_HEIGHT)), 0.0f, primaryGroundColor);
+            glm::vec2 size(3 * (SCREEN_WIDTH / SPRITE_PER_WIDTH), 3 * (SCREEN_HEIGHT / SPRITE_PER_HEIGHT));
+            float x = i * size.x;
+            float unit_height = SCREEN_HEIGHT / SPRITE_PER_HEIGHT;
+            float y = unit_height * (SPRITE_PER_HEIGHT - 1);
+            Renderer->DrawSprite(*Camera, ResourceManager::GetTexture("ground"), glm::vec2(x, y), glm::vec2(size.x, size.y), 0.0f, primaryGroundColor);
         }
-        this->Levels[this->Level].Draw(*Renderer);
+        this->Levels[this->Level].Draw(*Renderer, *Camera);
     }
 }
