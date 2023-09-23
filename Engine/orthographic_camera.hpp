@@ -39,6 +39,10 @@ public:
         this->RecalculateMatrix();
     }
 
+    void ResetPosition() {
+        this->SetPosition(glm::vec3(0.0f));
+    }
+
 protected:
     void RecalculateMatrix();
 

@@ -6,6 +6,7 @@ TextRenderer *TxtRenderer;
 ISoundEngine *SoundEngine = createIrrKlangDevice();
 
 OrthographicCamera *Camera;
+GamePlayer *Player;
 
 /**
  * Global constant
@@ -23,10 +24,11 @@ Game::Game(unsigned int width, unsigned int height) : WindowWidth(width), Window
 
 Game::~Game()
 {
+    delete Camera;
+    delete Player;
     delete Renderer;
     delete uiRenderer;
     delete TxtRenderer;
-    delete Camera;
     SoundEngine->drop();
 }
 
@@ -113,6 +115,17 @@ void Game::Init()
 
     this->Levels.push_back(one);
     this->Level = 0;
+
+    /**************************
+     ********* Player *********
+     **************************/
+
+    float unit_width = SCREEN_WIDTH / SPRITE_PER_WIDTH;
+    float unit_height = SCREEN_HEIGHT / SPRITE_PER_HEIGHT;
+
+    glm::vec2 size(unit_width, unit_height);
+    glm::vec2 pos(unit_width, unit_height * (SPRITE_PER_HEIGHT - 1) - size.y);
+    Player = new GamePlayer(pos, size, glm::vec2(unit_width * 6, 0.0f), ResourceManager::GetTexture("cube1"));
 }
 
 void Game::ProcessInput(float dt)
@@ -132,11 +145,47 @@ void Game::ProcessInput(float dt)
             this->State = GAME_MENU;
             this->KeysProcessed[GLFW_KEY_Q] = true;
         }
+
+        if (this->Keys[GLFW_KEY_SPACE] && !this->KeysProcessed[GLFW_KEY_SPACE])
+        {
+            if (!Player->IsJumping())
+            {
+                Player->Jump();
+                // Player->AddForce(glm::vec2(0.0f, 250.0f * -250.0f * 50.0f));
+            }
+            this->KeysProcessed[GLFW_KEY_SPACE] = true;
+        }
+
+        if (this->Keys[GLFW_KEY_E] && !this->KeysProcessed[GLFW_KEY_E])
+        {
+
+            Player->Position.y = 0;
+
+            this->KeysProcessed[GLFW_KEY_E] = true;
+        }
     }
 }
 
 void Game::Update(float dt)
 {
+    if (this->State == GAME_ACTIVE)
+    {
+        glm::vec2 lastPosition = Player->getPosition();
+        glm::vec2 newPosition = Player->Move(dt);
+
+        glm::vec2 deltaPosition = newPosition - lastPosition;
+
+        glm::vec3 newPositionCamera = glm::vec3(Camera->GetPosition().x + deltaPosition.x, Camera->GetPosition().y, Camera->GetPosition().z);
+        Camera->SetPosition(newPositionCamera);
+    }
+    else if (this->State == GAME_MENU)
+    {
+        if (Player->Position != Player->getInitialVelocity())
+        {
+            Camera->ResetPosition();
+            Player->Reset();
+        }
+    }
 }
 
 void Game::Render()
@@ -159,5 +208,6 @@ void Game::Render()
             Renderer->DrawSprite(*Camera, ResourceManager::GetTexture("ground"), glm::vec2(x, y), glm::vec2(size.x, size.y), 0.0f, primaryGroundColor);
         }
         this->Levels[this->Level].Draw(*Renderer, *Camera);
+        Player->Draw(*Renderer, *Camera);
     }
 }

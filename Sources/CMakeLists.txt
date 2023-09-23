@@ -5,6 +5,7 @@ add_executable(
     game.cpp
     game_object.cpp
     game_level.cpp
+    game_player.cpp
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE Engine UIEngine glfw glad glm stb freetype irrKlang rapidxml)

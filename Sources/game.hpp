@@ -20,6 +20,7 @@ using namespace irrklang;
 #include "ui_button.hpp"
 #include "ui_text.hpp"
 
+#include "game_player.hpp"
 #include "game_level.hpp"
 
 enum GameState
