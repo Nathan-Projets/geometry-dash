@@ -12,26 +12,33 @@
 using namespace rapidxml;
 
 #include "game_object.hpp"
+#include "game_obstacle.hpp"
 #include "sprite_renderer.hpp"
 #include "resource_manager.hpp"
 
 struct Bloc {
     float x, y;
-    std::string textureID;
+    Tile tile;
+    TileCode type;
 };
-
 
 class GameLevel
 {
 public:
-    std::vector<GameObject> Blocs;
-    GameLevel() {}
+    std::vector<GameObstacle> Blocs;
+    bool Win;
+    glm::vec2 Max;
+
+    GameLevel() : Max(glm::vec2(0.0f)) {}
+    ~GameLevel();
     // loads level from file
     void Load(const char *file, unsigned int levelWidth, unsigned int levelHeight);
     // render level
     void Draw(SpriteRenderer &renderer, OrthographicCamera &camera);
-    // check if the level is completed (all non-solid tiles are destroyed)
-    bool IsCompleted();
+    
+    bool IsCompleted() const { return this->Win; }
+
+    std::vector<GameObstacle> getObjects() const { return this->Blocs; }
 
 private:
     // initialize level from tile data

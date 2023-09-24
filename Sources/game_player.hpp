@@ -5,6 +5,7 @@
 #include <glm/glm.hpp>
 
 #include "game_object.hpp"
+#include "game_obstacle.hpp"
 #include "texture.hpp"
 
 class GamePlayer : public GameObject
@@ -28,13 +29,19 @@ public:
     float getJumpForce() const { return this->JumpForce; }
     void setJumpForce(float scalar) { this->JumpForce = scalar; }
 
-    bool IsJumping() const { return this->Jumping; }    
+    bool IsJumping() const { return this->Jumping; }
+    void setIsJumping(bool isJumping) { this->Jumping = isJumping; }
+
+    void setUnder(GameObstacle *under) { this->Under = under; }
+    GameObstacle * getUnder() const { return this->Under; }
 
 private:
     glm::vec2 InitialPosition;
     glm::vec2 InitialVelocity;
     glm::vec2 Acceleration;
     float Mass;
+
+    GameObstacle *Under;
 
     float JumpForce;
     bool Jumping;

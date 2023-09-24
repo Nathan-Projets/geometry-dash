@@ -18,6 +18,7 @@ public:
     void setPosition(glm::vec2 position) { this->Position.x = position.x; this->Position.y = position.y; }
     void setPosition(float x, float y) { this->Position.x = x; this->Position.y = y; }
     void setColor(glm::vec3 color) { this->Color = color; }
+    void setContent(std::string content) { this->Content = content; }
 
     std::string getContent() const { return this->Content; }
     float getScale() const { return this->Scale; }

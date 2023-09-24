@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "ui_element.hpp"
+#include "ui_text.hpp"
 #include "sprite_renderer.hpp"
 
 enum Layout
@@ -21,6 +22,8 @@ public:
     ~UICanvas();
 
     void AddElement(UIElement *element);
+    UIElement *GetElement(int indice) const { return this->Elements[indice]; }
+
     void Render();
 
     void setName(std::string name) { this->Name = name; }

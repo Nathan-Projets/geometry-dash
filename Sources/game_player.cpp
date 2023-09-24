@@ -13,6 +13,7 @@ GamePlayer::GamePlayer(glm::vec2 pos, glm::vec2 size, glm::vec2 velocity, Textur
     this->Jumping = false;
     this->Acceleration = glm::vec2(0.0f);
     this->Mass = 60;
+    this->Under = nullptr;
 }
 
 glm::vec2 GamePlayer::Move(float dt)
@@ -41,6 +42,7 @@ void GamePlayer::Jump()
 {
     this->Velocity.y += this->JumpForce;
     this->Jumping = true;
+    this->Under = nullptr;
 }
 
 void GamePlayer::ApplyForce(glm::vec2 force)

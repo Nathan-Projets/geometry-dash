@@ -1,6 +1,7 @@
 #ifndef GAME_HPP
 #define GAME_HPP
 
+#include <math.h>
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 
@@ -21,6 +22,7 @@ using namespace irrklang;
 #include "ui_text.hpp"
 
 #include "game_player.hpp"
+#include "game_obstacle.hpp"
 #include "game_level.hpp"
 
 enum GameState
@@ -29,7 +31,16 @@ enum GameState
     GAME_MENU_CUBE,
     GAME_MENU_LEVEL,
     GAME_MENU_EDITOR,
-    GAME_ACTIVE
+    GAME_ACTIVE,
+    GAME_WON,
+};
+
+enum Direction
+{
+    UP,
+    RIGHT,
+    DOWN,
+    LEFT
 };
 
 class Game
@@ -47,6 +58,9 @@ public:
     void Update(float dt);
     void Render();
 
+    void CheckCollisions();
+    Direction VectorDirection(glm::vec2 target);
+
     // Inputs
     bool Keys[1024];
     bool KeysProcessed[1024];
@@ -58,6 +72,7 @@ public:
 private:
     unsigned int WindowWidth, WindowHeight;
     GameState State;
+    std::string FramesPerSecond;
 };
 
 #endif

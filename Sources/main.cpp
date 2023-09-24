@@ -59,10 +59,19 @@ int main(int argc, char const *argv[])
     float deltaTime = 0.0f;
     float lastFrame = 0.0f;
 
+    float fpsTime = 1.0f / FPS_CAP;
+    std::cout << "Initialize Game with FPS CAP: " << FPS_CAP << std::endl;
+
     while (!glfwWindowShouldClose(window))
     {
         float currentFrame = glfwGetTime();
         deltaTime = currentFrame - lastFrame;
+
+        if (deltaTime <= fpsTime)
+        {
+            continue;
+        }
+
         lastFrame = currentFrame;
 
         glfwPollEvents();

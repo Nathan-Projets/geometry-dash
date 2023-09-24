@@ -18,7 +18,7 @@ const glm::vec3 titleColor = glm::vec3(1.0f, 0.725f, 0.0f);
 const glm::vec3 primaryColor = glm::vec3(1.0f);
 const glm::vec3 secondaryColor = glm::vec3(0.839f, 0.839f, 0.839f);
 
-Game::Game(unsigned int width, unsigned int height) : WindowWidth(width), WindowHeight(height), State(GAME_MENU), Keys()
+Game::Game(unsigned int width, unsigned int height) : WindowWidth(width), WindowHeight(height), State(GAME_MENU), FramesPerSecond(std::string("")), Keys()
 {
 }
 
@@ -54,6 +54,8 @@ void Game::Init()
     ResourceManager::LoadTexture("Resources/Textures/ground.png", true, "ground");
 
     ResourceManager::LoadTexture("Resources/Textures/Sprite-spike-top.png", true, "spike");
+
+    ResourceManager::LoadTexture("Resources/Textures/Sprite_Win.png", true, "winarea");
 
     ResourceManager::LoadTexture("Resources/Textures/Sprite-cube-first-part.png", true, "cube1");
     ResourceManager::LoadTexture("Resources/Textures/Sprite-cube-second-part.png", true, "cube1.2");
@@ -107,6 +109,41 @@ void Game::Init()
     uiRenderer->AddCanvas(canvasMenu);
 
     /**************************
+     ********* UI WON *********
+     **************************/
+
+    UIText *winText = new UIText(std::string("Level completed!"), 0.8f, TxtRenderer);
+    glm::vec2 winTextSize = TxtRenderer->computeSizeText(winText->getContent(), winText->getScale());
+    winText->setPosition(this->WindowWidth / 2 - winTextSize.x / 2, this->WindowHeight / 2 - winTextSize.y / 2);
+    winText->setColor(primaryColor);
+
+    UIText *winSubText = new UIText(std::string("Use [ENTER] to go back to menu."), 0.5f, TxtRenderer);
+    glm::vec2 winSubTextSize = TxtRenderer->computeSizeText(winSubText->getContent(), winSubText->getScale());
+    winSubText->setPosition(this->WindowWidth / 2 - winSubTextSize.x / 2, this->WindowHeight / 2 - winSubTextSize.y / 2 + winTextSize.y + 20.0f);
+    winSubText->setColor(secondaryColor);
+
+    UICanvas *canvasWinInterface = new UICanvas("WinInterface");
+    canvasWinInterface->AddElement(winText);
+    canvasWinInterface->AddElement(winSubText);
+
+    uiRenderer->AddCanvas(canvasWinInterface);
+
+    /**************************
+     ******** UI DEBUG ********
+     **************************/
+
+    std::cout << this->FramesPerSecond << std::endl;
+
+    UIText *fpsText = new UIText(this->FramesPerSecond.data(), 0.4f, TxtRenderer);
+    fpsText->setColor(primaryColor);
+    fpsText->setPosition(glm::vec2(10.0f));
+
+    UICanvas *canvasDebugInterface = new UICanvas("Debug");
+    canvasDebugInterface->AddElement(fpsText);
+
+    uiRenderer->AddCanvas(canvasDebugInterface);
+
+    /**************************
      ********* Levels *********
      **************************/
 
@@ -125,7 +162,7 @@ void Game::Init()
 
     glm::vec2 size(unit_width, unit_height);
     glm::vec2 pos(unit_width, unit_height * (SPRITE_PER_HEIGHT - 1) - size.y);
-    Player = new GamePlayer(pos, size, glm::vec2(unit_width * 6, 0.0f), ResourceManager::GetTexture("cube1"));
+    Player = new GamePlayer(pos, size, glm::vec2(unit_width * 7, 0.0f), ResourceManager::GetTexture("cube1"));
 }
 
 void Game::ProcessInput(float dt)
@@ -135,6 +172,7 @@ void Game::ProcessInput(float dt)
         if (this->Keys[GLFW_KEY_P] && !this->KeysProcessed[GLFW_KEY_P])
         {
             this->State = GAME_ACTIVE;
+            this->Levels[this->Level].Win = false;
             this->KeysProcessed[GLFW_KEY_P] = true;
         }
     }
@@ -151,32 +189,41 @@ void Game::ProcessInput(float dt)
             if (!Player->IsJumping())
             {
                 Player->Jump();
-                // Player->AddForce(glm::vec2(0.0f, 250.0f * -250.0f * 50.0f));
             }
             this->KeysProcessed[GLFW_KEY_SPACE] = true;
         }
-
-        if (this->Keys[GLFW_KEY_E] && !this->KeysProcessed[GLFW_KEY_E])
+    }
+    else if (this->State == GAME_WON)
+    {
+        if (this->Keys[GLFW_KEY_ENTER] && !this->KeysProcessed[GLFW_KEY_ENTER])
         {
-
-            Player->Position.y = 0;
-
-            this->KeysProcessed[GLFW_KEY_E] = true;
+            this->State = GAME_MENU;
+            this->KeysProcessed[GLFW_KEY_ENTER] = true;
         }
     }
 }
 
 void Game::Update(float dt)
 {
+    this->FramesPerSecond = "FPS: " + std::to_string(int(std::ceil(1.0f / dt)));
+    ((UIText *)uiRenderer->GetCanvas("Debug")->GetElement(0))->setContent(this->FramesPerSecond);
+
     if (this->State == GAME_ACTIVE)
     {
         glm::vec2 lastPosition = Player->getPosition();
         glm::vec2 newPosition = Player->Move(dt);
-
         glm::vec2 deltaPosition = newPosition - lastPosition;
 
         glm::vec3 newPositionCamera = glm::vec3(Camera->GetPosition().x + deltaPosition.x, Camera->GetPosition().y, Camera->GetPosition().z);
-        Camera->SetPosition(newPositionCamera);
+
+        float sizeLevel = (this->Levels[this->Level].Max.x + 1) * (SCREEN_WIDTH / SPRITE_PER_WIDTH);
+
+        if (newPositionCamera.x + this->WindowWidth <= sizeLevel)
+        {
+            Camera->SetPosition(newPositionCamera);
+        }
+
+        this->CheckCollisions();
     }
     else if (this->State == GAME_MENU)
     {
@@ -195,19 +242,145 @@ void Game::Render()
         Renderer->DrawSprite(*Camera, ResourceManager::GetTexture("background"), glm::vec2(0.0f, ((this->WindowWidth - this->WindowHeight) * -1.0f) / 2.0f), glm::vec2(this->WindowWidth, this->WindowWidth), 0.0f, primaryBackgroundColor);
         uiRenderer->Render(std::string("Menu"));
     }
-    else if (this->State == GAME_ACTIVE)
+    else if (this->State == GAME_ACTIVE || this->State == GAME_WON)
     {
-        Renderer->DrawSprite(*Camera, ResourceManager::GetTexture("background"), glm::vec2(0.0f, ((this->WindowWidth - this->WindowHeight) * -1.0f) / 2.0f), glm::vec2(this->WindowWidth, this->WindowWidth), 0.0f, primaryBackgroundColor);
-        int numberOfSprite = int(std::ceil(SPRITE_PER_WIDTH / 3.0f));
-        for (int i = 0; i < numberOfSprite; i++)
+        glm::vec2 sizeB(this->WindowWidth, this->WindowWidth);
+        glm::vec2 posB(0.0f, ((this->WindowWidth - this->WindowHeight) * -1.0f) / 2.0f);
+
+        float sizeLevel = (this->Levels[this->Level].Max.x + 1) * (SCREEN_WIDTH / SPRITE_PER_WIDTH);
+        int numberBG = ceil(sizeLevel / sizeB.x);
+
+        for (int i = -1; i < numberBG; i++)
         {
-            glm::vec2 size(3 * (SCREEN_WIDTH / SPRITE_PER_WIDTH), 3 * (SCREEN_HEIGHT / SPRITE_PER_HEIGHT));
-            float x = i * size.x;
+            Renderer->DrawSprite(*Camera, ResourceManager::GetTexture("background"), glm::vec2(i * sizeB.x, posB.y), sizeB, 0.0f, primaryBackgroundColor);
+        }
+
+        glm::vec2 sizeFL((SCREEN_WIDTH / SPRITE_PER_WIDTH) * 3, 3 * (SCREEN_HEIGHT / SPRITE_PER_HEIGHT));
+        int numberFL = ceil(sizeLevel / sizeFL.x);
+        for (int i = -1; i < numberFL; i++)
+        {
             float unit_height = SCREEN_HEIGHT / SPRITE_PER_HEIGHT;
             float y = unit_height * (SPRITE_PER_HEIGHT - 1);
-            Renderer->DrawSprite(*Camera, ResourceManager::GetTexture("ground"), glm::vec2(x, y), glm::vec2(size.x, size.y), 0.0f, primaryGroundColor);
+            Renderer->DrawSprite(*Camera, ResourceManager::GetTexture("ground"), glm::vec2(i * sizeFL.x, y), glm::vec2(sizeFL.x, sizeFL.y), 0.0f, primaryGroundColor);
         }
+
         this->Levels[this->Level].Draw(*Renderer, *Camera);
         Player->Draw(*Renderer, *Camera);
+        uiRenderer->Render(std::string("Debug"));
     }
+
+    if (this->State == GAME_WON)
+    {
+        uiRenderer->Render(std::string("WinInterface"));
+    }
+}
+
+void Game::CheckCollisions()
+{
+    GameObstacle *somethingUnder = nullptr;
+    std::vector<GameObstacle> objs = this->Levels[this->Level].getObjects();
+    for (auto &obj : objs)
+    {
+        bool collisionX = obj.Position.x + obj.Size.x >= Player->Position.x && Player->Position.x + Player->Size.x >= obj.Position.x;
+        bool collisionY = obj.Position.y + obj.Size.y >= Player->Position.y && Player->Position.y + Player->Size.y >= obj.Position.y;
+
+        if (collisionX && collisionY)
+        {
+            if (obj.getType() == TileCode::WINAREA)
+            {
+                this->Levels[this->Level].Win = true;
+                break;
+            }
+
+            glm::vec2 centerObj(obj.Position + (obj.Size / 2.0f));
+            glm::vec2 centerPlayer(Player->Position + (Player->Size / 2.0f));
+            glm::vec2 difference = centerPlayer - centerObj;
+
+            Direction dir(VectorDirection(difference));
+
+            switch (dir)
+            {
+            case LEFT:
+                if (obj.IsSolid() || obj.IsDangerous())
+                {
+                    glm::vec2 lastPosition = Player->getPosition();
+                    Player->Reset();
+                    glm::vec2 newPosition = Player->getPosition();
+
+                    glm::vec2 deltaPosition = newPosition - lastPosition;
+
+                    glm::vec3 newPositionCamera = glm::vec3(Camera->GetPosition().x + deltaPosition.x, Camera->GetPosition().y, Camera->GetPosition().z);
+                    Camera->SetPosition(newPositionCamera);
+                }
+                break;
+            case RIGHT:
+                break;
+            case UP:
+                if (obj.IsSolid())
+                {
+                    Player->Position.y += Player->Size.y - std::abs(difference.y);
+                    somethingUnder = &obj;
+                }
+                break;
+            case DOWN:
+                if (obj.IsSolid())
+                {
+                    Player->Position.y -= Player->Size.y - std::abs(difference.y);
+                    Player->setIsJumping(false);
+                    Player->Velocity.y *= 0.0f;
+                    somethingUnder = &obj;
+                }
+                if (obj.IsDangerous())
+                {
+                    glm::vec2 lastPosition = Player->getPosition();
+                    Player->Reset();
+                    glm::vec2 newPosition = Player->getPosition();
+
+                    glm::vec2 deltaPosition = newPosition - lastPosition;
+
+                    glm::vec3 newPositionCamera = glm::vec3(Camera->GetPosition().x + deltaPosition.x, Camera->GetPosition().y, Camera->GetPosition().z);
+                    Camera->SetPosition(newPositionCamera);
+                }
+                break;
+            default:
+                break;
+            }
+        }
+    }
+
+    if (!this->Levels[this->Level].IsCompleted())
+    {
+        Player->setUnder(somethingUnder);
+
+        if (Player->getUnder() == nullptr && Player->Position.y < SCREEN_HEIGHT - Player->Size.y * 2)
+        {
+            Player->setIsJumping(true);
+        }
+    }
+    else
+    {
+        this->State = GAME_WON;
+    }
+}
+
+Direction Game::VectorDirection(glm::vec2 target)
+{
+    glm::vec2 compass[] = {
+        glm::vec2(0.0f, 1.0f),  // up
+        glm::vec2(1.0f, 0.0f),  // right
+        glm::vec2(0.0f, -1.0f), // down
+        glm::vec2(-1.0f, 0.0f)  // left
+    };
+    float max = 0.0f;
+    unsigned int best_match = -1;
+    for (unsigned int i = 0; i < 4; i++)
+    {
+        float dot_product = glm::dot(glm::normalize(target), compass[i]);
+        if (dot_product > max)
+        {
+            max = dot_product;
+            best_match = i;
+        }
+    }
+    return (Direction)best_match;
 }
