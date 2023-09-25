@@ -19,7 +19,7 @@ const glm::vec3 primaryColor = glm::vec3(1.0f);
 const glm::vec3 secondaryColor = glm::vec3(0.839f, 0.839f, 0.839f);
 const glm::vec3 hoverColor = glm::vec3(1.0f, 0.922f, 0.631f);
 
-Game::Game(unsigned int width, unsigned int height) : WindowWidth(width), WindowHeight(height), State(GAME_MENU), FramesPerSecond(std::string("")), Keys(), Mouse(glm::vec2(0.0f))
+Game::Game(unsigned int width, unsigned int height) : WindowWidth(width), WindowHeight(height), State(GAME_MENU), FramesPerSecond(std::string("")), Keys(), Mouse(glm::vec2(0.0f)), MouseClick(glm::bvec2(false)), MouseClickProcessed(glm::bvec2(false)), MouseHover(false)
 {
 }
 
@@ -182,6 +182,7 @@ void Game::ProcessInput(float dt)
             this->KeysProcessed[GLFW_KEY_P] = true;
         }
 
+        bool atLeastOne = false;
         // check if we hover over a button and if a previous button is no longer hovered over
         auto canvases = uiRenderer->GetCanvases();
         for (auto &canvas : canvases)
@@ -196,6 +197,7 @@ void Game::ProcessInput(float dt)
                     if (CheckCollision(this->Mouse, element->getPosition(), element->getSize()))
                     {
                         elementButton->getText()->setColor(hoverColor);
+                        atLeastOne = true;
                         if (this->MouseClick[0] && !this->MouseClickProcessed[0])
                         {
                             // TODO: Handle click based on button
@@ -213,6 +215,15 @@ void Game::ProcessInput(float dt)
                     }
                 }
             }
+        }
+
+        if (atLeastOne)
+        {
+            this->MouseHover = true;
+        }
+        else
+        {
+            this->MouseHover = false;
         }
     }
     else if (this->State == GAME_ACTIVE)

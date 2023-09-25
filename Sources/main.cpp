@@ -13,6 +13,8 @@
 #define EXPORT_FN
 #endif
 
+#include "stb_image.h"
+
 #include "utilities.hpp"
 #include "env.hpp"
 #include "game.hpp"
@@ -21,6 +23,7 @@ void framebuffer_size_callback(GLFWwindow *window, int width, int height);
 void key_callback(GLFWwindow *window, int key, int scancode, int action, int mode);
 void mouse_callback(GLFWwindow *window, double xpos, double ypos);
 void mouse_button_callback(GLFWwindow *window, int button, int action, int mods);
+unsigned char *loadImage(const char *file, bool alpha);
 
 Game game(SCREEN_WIDTH, SCREEN_HEIGHT);
 
@@ -47,6 +50,24 @@ int main(int argc, char const *argv[])
     glfwSetCursorPosCallback(window, mouse_callback);
     glfwSetMouseButtonCallback(window, mouse_button_callback);
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+
+    unsigned char *cursorDefaultPixels = loadImage("Resources/Textures/Sprite-cursor-default.png", false);
+    unsigned char *cursorHandPixels = loadImage("Resources/Textures/Sprite-cursor-hand.png", false);
+
+    GLFWimage cursorDefaultImage;
+    cursorDefaultImage.width = 16;
+    cursorDefaultImage.height = 16;
+    cursorDefaultImage.pixels = cursorDefaultPixels;
+
+    GLFWimage cursorHandImage;
+    cursorHandImage.width = 16;
+    cursorHandImage.height = 16;
+    cursorHandImage.pixels = cursorHandPixels;
+
+    GLFWcursor *cursorDefault = glfwCreateCursor(&cursorDefaultImage, 0, 0);
+    GLFWcursor *cursorHand = glfwCreateCursor(&cursorHandImage, 0, 0);
+
+    glfwSetCursor(window, cursorDefault);
 
     // OpenGL configuration
     // --------------------
@@ -80,6 +101,15 @@ int main(int argc, char const *argv[])
 
         glfwPollEvents();
 
+        if (game.MouseHover)
+        {
+            glfwSetCursor(window, cursorHand);
+        }
+        else
+        {
+            glfwSetCursor(window, cursorDefault);
+        }
+
         game.ProcessInput(deltaTime);
 
         game.Update(deltaTime);
@@ -93,6 +123,9 @@ int main(int argc, char const *argv[])
     }
 
     ResourceManager::Clear();
+
+    stbi_image_free(cursorDefaultPixels);
+    stbi_image_free(cursorHandPixels);
 
     glfwTerminate();
     return 0;
@@ -144,4 +177,22 @@ void mouse_button_callback(GLFWwindow *window, int button, int action, int mods)
         game.MouseClick[0] = false;
     }
     game.MouseClickProcessed[0] = false;
+}
+
+unsigned char *loadImage(const char *file, bool alpha)
+{
+    int width, height, nrChannels;
+
+    unsigned char *data = stbi_load(file, &width, &height, &nrChannels, 0);
+
+    // if (data != NULL)
+    // {
+    //     stbi_image_free(data);
+    // }
+    // else
+    // {
+    //     std::cout << "Data null" << std::endl;
+    // }
+
+    return data;
 }
