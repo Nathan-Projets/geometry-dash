@@ -1,12 +1,11 @@
 #include "ui_text.hpp"
 
-UIText::UIText(std::string content, float scale, glm::vec3 color) : Position(glm::vec2(0.0f)), Content(content), Color(color), Scale(scale)
+UIText::UIText(std::string content, float scale, TextRenderer *renderer, glm::vec3 color) : Content(content), Scale(scale), Renderer(renderer)
 {
-    Init();
-}
-
-UIText::UIText(std::string content, float scale, TextRenderer *renderer, glm::vec3 color) : Position(glm::vec2(0.0f)), Content(content), Color(color), Scale(scale), Renderer(renderer)
-{
+    this->Position = glm::vec2(0.0f);
+    this->Size = renderer->computeSizeText(content, scale);
+    this->Color = color;
+    this->InitialColor = color;
     Init();
 }
 

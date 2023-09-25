@@ -17,8 +17,9 @@ const glm::vec3 primaryGroundColor = glm::vec3(0.0f, 0.0f, 1.0f);
 const glm::vec3 titleColor = glm::vec3(1.0f, 0.725f, 0.0f);
 const glm::vec3 primaryColor = glm::vec3(1.0f);
 const glm::vec3 secondaryColor = glm::vec3(0.839f, 0.839f, 0.839f);
+const glm::vec3 hoverColor = glm::vec3(1.0f, 0.922f, 0.631f);
 
-Game::Game(unsigned int width, unsigned int height) : WindowWidth(width), WindowHeight(height), State(GAME_MENU), FramesPerSecond(std::string("")), Keys()
+Game::Game(unsigned int width, unsigned int height) : WindowWidth(width), WindowHeight(height), State(GAME_MENU), FramesPerSecond(std::string("")), Keys(), Mouse(glm::vec2(0.0f))
 {
 }
 
@@ -138,8 +139,13 @@ void Game::Init()
     fpsText->setColor(primaryColor);
     fpsText->setPosition(glm::vec2(10.0f));
 
+    UIText *mousePosText = new UIText(std::string(std::to_string(this->Mouse.x) + ", " + std::to_string(this->Mouse.y)), 0.4f, TxtRenderer);
+    mousePosText->setColor(primaryColor);
+    mousePosText->setPosition(fpsText->getPosition() + glm::vec2(0.0f, 20.0f));
+
     UICanvas *canvasDebugInterface = new UICanvas("Debug");
     canvasDebugInterface->AddElement(fpsText);
+    canvasDebugInterface->AddElement(mousePosText);
 
     uiRenderer->AddCanvas(canvasDebugInterface);
 
@@ -175,6 +181,39 @@ void Game::ProcessInput(float dt)
             this->Levels[this->Level].Win = false;
             this->KeysProcessed[GLFW_KEY_P] = true;
         }
+
+        // check if we hover over a button and if a previous button is no longer hovered over
+        auto canvases = uiRenderer->GetCanvases();
+        for (auto &canvas : canvases)
+        {
+            auto elements = canvas.second->GetElements();
+
+            for (auto &element : elements)
+            {
+                UIButton *elementButton = dynamic_cast<UIButton *>(element);
+                if (elementButton)
+                {
+                    if (CheckCollision(this->Mouse, element->getPosition(), element->getSize()))
+                    {
+                        elementButton->getText()->setColor(hoverColor);
+                        if (this->MouseClick[0] && !this->MouseClickProcessed[0])
+                        {
+                            // TODO: Handle click based on button
+                            std::cout << "Button Pressed : " << elementButton->getText()->getContent() << std::endl;
+                            this->MouseClickProcessed[0] = true;
+                            break;
+                        }
+                    }
+                    else
+                    {
+                        if (elementButton->getText()->getInitialColor() != elementButton->getText()->getColor())
+                        {
+                            elementButton->getText()->setColor(elementButton->getText()->getInitialColor());
+                        }
+                    }
+                }
+            }
+        }
     }
     else if (this->State == GAME_ACTIVE)
     {
@@ -206,7 +245,8 @@ void Game::ProcessInput(float dt)
 void Game::Update(float dt)
 {
     this->FramesPerSecond = "FPS: " + std::to_string(int(std::ceil(1.0f / dt)));
-    ((UIText *)uiRenderer->GetCanvas("Debug")->GetElement(0))->setContent(this->FramesPerSecond);
+    ((UIText *)uiRenderer->GetCanvas("Debug")->GetElement(0))->setContent(this->FramesPerSecond);                                                             // FPS Text
+    ((UIText *)uiRenderer->GetCanvas("Debug")->GetElement(1))->setContent(std::string(std::to_string(this->Mouse.x) + ", " + std::to_string(this->Mouse.y))); // Mouse Position Text
 
     if (this->State == GAME_ACTIVE)
     {
@@ -332,14 +372,8 @@ void Game::CheckCollisions()
                 }
                 if (obj.IsDangerous())
                 {
-                    glm::vec2 lastPosition = Player->getPosition();
                     Player->Reset();
-                    glm::vec2 newPosition = Player->getPosition();
-
-                    glm::vec2 deltaPosition = newPosition - lastPosition;
-
-                    glm::vec3 newPositionCamera = glm::vec3(Camera->GetPosition().x + deltaPosition.x, Camera->GetPosition().y, Camera->GetPosition().z);
-                    Camera->SetPosition(newPositionCamera);
+                    Camera->SetPosition(glm::vec3(0.0f));
                 }
                 break;
             default:
@@ -383,4 +417,12 @@ Direction Game::VectorDirection(glm::vec2 target)
         }
     }
     return (Direction)best_match;
+}
+
+bool Game::CheckCollision(glm::vec2 point, glm::vec2 posBox, glm::vec2 sizeBox)
+{
+    bool intersectX = point.x >= posBox.x && point.x <= (posBox.x + sizeBox.x);
+    bool intersectY = point.y >= posBox.y && point.y <= (posBox.y + sizeBox.y);
+
+    return (intersectX && intersectY);
 }

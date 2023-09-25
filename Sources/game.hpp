@@ -59,11 +59,16 @@ public:
     void Render();
 
     void CheckCollisions();
+    bool CheckCollision(glm::vec2 point, glm::vec2 posBox, glm::vec2 sizeBox);
     Direction VectorDirection(glm::vec2 target);
 
     // Inputs
     bool Keys[1024];
     bool KeysProcessed[1024];
+    glm::vec2 Mouse;
+    // [0] is Left click and [1] is Right click
+    glm::bvec2 MouseClick;
+    glm::bvec2 MouseClickProcessed;
 
     // Levels
     std::vector<GameLevel> Levels;

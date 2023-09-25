@@ -1,32 +1,50 @@
 #include "ui_button.hpp"
 
-UIButton::UIButton(glm::vec2 pos, glm::vec2 size, Texture2D *sprite, float rotate, glm::vec3 color) : Position(pos), Size(size), Rotate(rotate), Color(color), Margin(glm::vec2(0.0f)), Padding(glm::vec2(5.0f)), Texture(sprite), Text(nullptr)
+UIButton::UIButton(glm::vec2 pos, glm::vec2 size, Texture2D *sprite, float rotate, glm::vec3 color) : Rotate(rotate), Margin(glm::vec2(0.0f)), Padding(glm::vec2(5.0f)), Texture(sprite), Text(nullptr)
 {
+    this->Position = pos;
+    this->Size = size;
+    this->Color = color;
     Init();
 }
 
-UIButton::UIButton(glm::vec2 pos, glm::vec2 size, Texture2D *sprite, UIText *text, float rotate, glm::vec3 color) : Position(pos), Size(size), Rotate(rotate), Color(color), Margin(glm::vec2(0.0f)), Padding(glm::vec2(5.0f)), Texture(sprite), Text(text)
+UIButton::UIButton(glm::vec2 pos, glm::vec2 size, Texture2D *sprite, UIText *text, float rotate, glm::vec3 color) : Rotate(rotate), Margin(glm::vec2(0.0f)), Padding(glm::vec2(5.0f)), Texture(sprite), Text(text)
 {
+    this->Position = pos;
+    this->Size = size;
+    this->Color = color;
     Init();
 }
 
-UIButton::UIButton(glm::vec2 pos, glm::vec2 size, UIText *text) : Position(pos), Size(size), Rotate(0.0f), Color(glm::vec3(-1.0f)), Margin(glm::vec2(0.0f)), Padding(glm::vec2(5.0f)), Texture(nullptr), Text(text)
+UIButton::UIButton(glm::vec2 pos, glm::vec2 size, UIText *text) : Rotate(0.0f), Margin(glm::vec2(0.0f)), Padding(glm::vec2(5.0f)), Texture(nullptr), Text(text)
 {
+    this->Position = pos;
+    this->Size = size;
+    this->Color = glm::vec3(-1.0f);
     Init();
 }
 
-UIButton::UIButton(glm::vec2 pos, glm::vec2 size) : Position(pos), Size(size), Rotate(0.0f), Color(glm::vec3(-1.0f)), Margin(glm::vec2(0.0f)), Padding(glm::vec2(5.0f)), Texture(nullptr), Text(nullptr)
+UIButton::UIButton(glm::vec2 pos, glm::vec2 size) : Rotate(0.0f), Margin(glm::vec2(0.0f)), Padding(glm::vec2(5.0f)), Texture(nullptr), Text(nullptr)
 {
+    this->Position = pos;
+    this->Size = size;
+    this->Color = glm::vec3(-1.0f);
     Init();
 }
 
-UIButton::UIButton(glm::vec2 pos, UIText *text) : Position(pos), Size(glm::vec2(0.0f)), Rotate(0.0f), Color(glm::vec3(-1.0f)), Margin(glm::vec2(0.0f)), Padding(glm::vec2(5.0f)), Texture(nullptr), Text(text)
+UIButton::UIButton(glm::vec2 pos, UIText *text) : Rotate(0.0f), Margin(glm::vec2(0.0f)), Padding(glm::vec2(5.0f)), Texture(nullptr), Text(text)
 {
+    this->Position = pos;
+    this->Size = glm::vec2(0.0f);
+    this->Color = glm::vec3(-1.0f);
     Init();
 }
 
-UIButton::UIButton(UIText *text) : Position(glm::vec2(0.0f)), Size(glm::vec2(0.0f)), Rotate(0.0f), Color(glm::vec3(-1.0f)), Margin(glm::vec2(0.0f)), Padding(glm::vec2(5.0f)), Texture(nullptr), Text(text)
+UIButton::UIButton(UIText *text) : Rotate(0.0f), Margin(glm::vec2(0.0f)), Padding(glm::vec2(5.0f)), Texture(nullptr), Text(text)
 {
+    this->Position = glm::vec2(0.0f);
+    this->Size = glm::vec2(0.0f);
+    this->Color = glm::vec3(-1.0f);
     Init();
 }
 
@@ -39,7 +57,7 @@ void UIButton::Init()
 {
     // change origin of text
     this->Text->setPosition(this->Position + this->Margin + this->Padding);
-    this->Size = this->Text->getRenderer()->computeSizeText(this->Text->getContent(), this->Text->getScale());
+    this->Size = this->Text->getSize();
 
     // configure VAO/VBO
     unsigned int VBO;
@@ -72,7 +90,7 @@ void UIButton::Render()
     glm::mat4 model = glm::mat4(1.0f);
 
     // Use this->Text->getContent() to get the text size and define the background
-    this->Size = this->Text->getRenderer()->computeSizeText(this->Text->getContent(), this->Text->getScale());
+    this->Size = this->Text->getSize();
 
     model = glm::translate(model, glm::vec3(this->Position, 0.0f)); // first translate (transformations are: scale happens first, then rotation, and then final translation happens; reversed order)
 

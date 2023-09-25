@@ -23,6 +23,7 @@ public:
 
     void AddElement(UIElement *element);
     UIElement *GetElement(int indice) const { return this->Elements[indice]; }
+    std::vector<UIElement *> GetElements() const { return this->Elements; }
 
     void Render();
 

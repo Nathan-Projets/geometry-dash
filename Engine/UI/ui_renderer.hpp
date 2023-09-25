@@ -13,9 +13,9 @@ private:
     // std::vector<UICanvas *> canvases;
     std::map<std::string, UICanvas *> canvases;
 
-
 public:
-    UICanvas * GetCanvas(std::string canvasName) { return canvases[canvasName]; }
+    UICanvas *GetCanvas(std::string canvasName) { return canvases[canvasName]; }
+    std::map<std::string, UICanvas *> GetCanvases() { return canvases; }
     void AddCanvas(UICanvas *canvas);
     void Render(std::string);
     void Render();
