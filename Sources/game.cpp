@@ -92,14 +92,29 @@ void Game::Init()
     UIButton *playButton = new UIButton(glm::vec2(50.0f, 50.0f), playText);
     playButton->setPosition(glm::vec2(this->WindowWidth / 2 - playButton->getSize().x / 2, this->WindowHeight / 2 - playButton->getSize().y / 2));
     playButton->setShader(ResourceManager::GetShader("sprite"));
+    playButton->AddHandlerClick(
+        [this]()
+        {
+            this->State = GameState::GAME_ACTIVE;
+        });
 
     UIButton *playCustomize = new UIButton(glm::vec2(50.0f, 100.0f), customizeText);
     playCustomize->setPosition(glm::vec2(this->WindowWidth / 2 - playCustomize->getSize().x / 2, this->WindowHeight / 2 - playCustomize->getSize().y / 2 + playButton->getSize().y / 2 + 40.0f));
     playCustomize->setShader(ResourceManager::GetShader("sprite"));
+    playCustomize->AddHandlerClick(
+        [this]()
+        {
+            this->State = GameState::GAME_MENU_CUBE;
+        });
 
     UIButton *playEditor = new UIButton(glm::vec2(50.0f, 150.0f), editorText);
     playEditor->setPosition(glm::vec2(this->WindowWidth / 2 - playEditor->getSize().x / 2, this->WindowHeight / 2 - playEditor->getSize().y / 2 + playButton->getSize().y / 2 + 40.0f + playCustomize->getSize().y / 2 + 40.0f));
     playEditor->setShader(ResourceManager::GetShader("sprite"));
+    playEditor->AddHandlerClick(
+        [this]()
+        {
+            this->State = GameState::GAME_MENU_EDITOR;
+        });
 
     UICanvas *canvasMenu = new UICanvas("Menu");
     canvasMenu->AddElement(titleText);
@@ -183,6 +198,7 @@ void Game::ProcessInput(float dt)
         }
 
         bool atLeastOne = false;
+        
         // check if we hover over a button and if a previous button is no longer hovered over
         auto canvases = uiRenderer->GetCanvases();
         for (auto &canvas : canvases)
@@ -200,8 +216,8 @@ void Game::ProcessInput(float dt)
                         atLeastOne = true;
                         if (this->MouseClick[0] && !this->MouseClickProcessed[0])
                         {
-                            // TODO: Handle click based on button
-                            std::cout << "Button Pressed : " << elementButton->getText()->getContent() << std::endl;
+                            elementButton->HandleClick();
+                            atLeastOne = false;
                             this->MouseClickProcessed[0] = true;
                             break;
                         }

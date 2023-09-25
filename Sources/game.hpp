@@ -79,6 +79,9 @@ private:
     unsigned int WindowWidth, WindowHeight;
     GameState State;
     std::string FramesPerSecond;
+
+public:
+    
 };
 
 #endif

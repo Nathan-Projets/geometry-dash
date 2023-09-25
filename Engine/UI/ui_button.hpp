@@ -2,6 +2,7 @@
 #define UI_BUTTON_HPP
 
 #include <iostream>
+#include <functional>
 
 #include "ui_element.hpp"
 #include "ui_text.hpp"
@@ -37,6 +38,9 @@ public:
         this->Text->setPosition(this->Position + this->Margin + this->Padding);
     }
 
+    void AddHandlerClick(std::function<void()> func) { this->handlerClick = func; }
+    void HandleClick() { this->handlerClick(); }
+
     virtual void Render() override;
 
 private:
@@ -50,6 +54,8 @@ private:
 
     Shader shader;
     unsigned int VAO;
+
+    std::function<void()> handlerClick;
 
     void Init();
 };
