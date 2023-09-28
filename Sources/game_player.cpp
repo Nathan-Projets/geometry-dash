@@ -8,8 +8,8 @@ GamePlayer::GamePlayer(glm::vec2 pos, glm::vec2 size, glm::vec2 velocity, Textur
 {
     this->InitialPosition = pos;
     this->InitialVelocity = velocity;
-    this->Gravity = glm::vec2(0.0f, 6*50.0f);
-    this->JumpForce = -10*50.0f;
+    this->Gravity = glm::vec2(0.0f, 6 * 50.0f);
+    this->JumpForce = -10 * 50.0f;
     this->Jumping = false;
     this->Acceleration = glm::vec2(0.0f);
     this->Mass = 60;
@@ -26,11 +26,23 @@ glm::vec2 GamePlayer::Move(float dt)
     this->Velocity += this->Acceleration * dt;
     this->Position += this->Velocity * dt;
 
-    if (this->Position.y >= 675 - this->Size.y * 2)
+    if (this->Under)
     {
-        this->Position.y = 675 - this->Size.y * 2;
-        this->Jumping = false;
-        this->Velocity.y *= 0.0f;
+        if (this->Position.y + this->Size.y > this->Under->Position.y)
+        {
+            glm::vec2 centerObj(this->Under->Position + (this->Under->Size / 2.0f));
+            if (this->Under->Size.x > SPRITE_WIDTH) // If this is the ground
+            {
+                centerObj = glm::vec2(this->Under->Position + (this->Under->Size / (2.0f * 3.0f)));
+            }
+
+            glm::vec2 centerPlayer(this->Position + (this->Size / 2.0f));
+            glm::vec2 difference = centerPlayer - centerObj;
+
+            this->Position.y -= this->Size.y - std::abs(difference.y);
+            this->Jumping = false;
+            this->Velocity.y *= 0.0f;
+        }
     }
 
     this->Acceleration *= 0.0f;

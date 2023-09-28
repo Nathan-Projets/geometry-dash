@@ -32,8 +32,8 @@ public:
     bool IsJumping() const { return this->Jumping; }
     void setIsJumping(bool isJumping) { this->Jumping = isJumping; }
 
-    void setUnder(GameObstacle *under) { this->Under = under; }
-    GameObstacle * getUnder() const { return this->Under; }
+    void setUnder(std::shared_ptr<GameObstacle> under) { this->Under = under; }
+    std::shared_ptr<GameObstacle> getUnder() const { return this->Under; }
 
 private:
     glm::vec2 InitialPosition;
@@ -41,7 +41,7 @@ private:
     glm::vec2 Acceleration;
     float Mass;
 
-    GameObstacle *Under;
+    std::shared_ptr<GameObstacle> Under;
 
     float JumpForce;
     bool Jumping;

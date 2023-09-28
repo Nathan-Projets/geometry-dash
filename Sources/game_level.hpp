@@ -3,6 +3,7 @@
 
 #include "env.hpp"
 
+#include <map>
 #include <vector>
 #include <fstream>
 
@@ -16,7 +17,8 @@ using namespace rapidxml;
 #include "sprite_renderer.hpp"
 #include "resource_manager.hpp"
 
-struct Bloc {
+struct Bloc
+{
     float x, y;
     Tile tile;
     TileCode type;
@@ -25,7 +27,8 @@ struct Bloc {
 class GameLevel
 {
 public:
-    std::vector<GameObstacle> Blocs;
+    std::map<std::pair<int, int>, std::shared_ptr<GameObstacle>> Tiles;
+
     bool Win;
     glm::vec2 Max;
 
@@ -35,10 +38,8 @@ public:
     void Load(const char *file, unsigned int levelWidth, unsigned int levelHeight);
     // render level
     void Draw(SpriteRenderer &renderer, OrthographicCamera &camera);
-    
-    bool IsCompleted() const { return this->Win; }
 
-    std::vector<GameObstacle> getObjects() const { return this->Blocs; }
+    bool IsCompleted() const { return this->Win; }
 
 private:
     // initialize level from tile data

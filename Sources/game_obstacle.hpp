@@ -4,6 +4,7 @@
 #include <glad/glad.h>
 #include <glm/glm.hpp>
 
+#include "resource_manager.hpp"
 #include "game_object.hpp"
 #include "texture.hpp"
 #include "env.hpp"
@@ -21,10 +22,24 @@ public:
     bool IsDangerous() const { return this->Dangerous; }
     void setDangerous(bool dangerous) { this->Dangerous = dangerous; }
 
+    bool IsVisible() const { return this->Visible; }
+    void setVisible(bool visible) { this->Visible = visible; }
+
     TileCode getType() const { return this->Type; }
+    void setType(TileCode type)
+    {
+        this->Type = type;
+        if (!(this->Type == TileCode::NOTHING))
+        {
+            this->Sprite = ResourceManager::GetTexture(TILESET.at(this->Type).TextureID);
+        }
+    }
+
+    virtual void Draw(SpriteRenderer &renderer, OrthographicCamera &camera) override;
 
 private:
     bool Solid, Dangerous;
+    bool Visible;
     TileCode Type;
 };
 

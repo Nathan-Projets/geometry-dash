@@ -58,7 +58,6 @@ public:
     void Update(float dt);
     void Render();
 
-    void CheckCollisions();
     bool CheckCollision(glm::vec2 point, glm::vec2 posBox, glm::vec2 sizeBox);
     Direction VectorDirection(glm::vec2 target);
 

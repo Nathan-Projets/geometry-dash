@@ -7,6 +7,12 @@
  ****** MATH STRUCTS ******
  **************************/
 
+struct IVec2
+{
+    int x;
+    int y;
+};
+
 struct Vec2
 {
     float x;
