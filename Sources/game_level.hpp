@@ -10,6 +10,9 @@
 #include <glad/glad.h>
 #include <glm/glm.hpp>
 #include "rapidxml.hpp"
+#include "rapidxml_utils.hpp"
+#include "rapidxml_iterators.hpp"
+#include "rapidxml_print.hpp"
 using namespace rapidxml;
 
 #include "game_object.hpp"
@@ -28,14 +31,18 @@ class GameLevel
 {
 public:
     std::map<std::pair<int, int>, std::shared_ptr<GameObstacle>> Tiles;
+    std::map<std::pair<int, int>, std::shared_ptr<GameObstacle>> Grounds;
 
     bool Win;
     glm::vec2 Max;
+    std::string Filepath;
 
     GameLevel() : Max(glm::vec2(0.0f)) {}
     ~GameLevel();
     // loads level from file
-    void Load(const char *file, unsigned int levelWidth, unsigned int levelHeight);
+    void Load(char *file, unsigned int levelWidth, unsigned int levelHeight);
+    void Save(unsigned int levelWidth, unsigned int levelHeight);
+
     // render level
     void Draw(SpriteRenderer &renderer, OrthographicCamera &camera);
 

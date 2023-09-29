@@ -8,10 +8,6 @@ UICanvas::UICanvas(std::string name, Layout type) : Name(name), Type(type)
 {
 }
 
-UICanvas::~UICanvas()
-{
-}
-
 void UICanvas::AddElement(UIElement *element)
 {
     Elements.push_back(element);

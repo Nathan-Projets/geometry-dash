@@ -19,6 +19,9 @@ const glm::vec3 primaryColor = glm::vec3(1.0f);
 const glm::vec3 secondaryColor = glm::vec3(0.839f, 0.839f, 0.839f);
 const glm::vec3 hoverColor = glm::vec3(1.0f, 0.922f, 0.631f);
 
+const glm::vec3 blueColor = glm::vec3(0.0f, 0.784f, 1.0f);
+const glm::vec3 orangeColor = glm::vec3(1.0f, 0.725f, 0.0f);
+
 const glm::vec3 cameraInitialPosition = glm::vec3(0.0f, 2.0f * SPRITE_HEIGHT, 0.0f);
 
 Game::Game(unsigned int width, unsigned int height) : WindowWidth(width), WindowHeight(height), State(GAME_MENU), FramesPerSecond(std::string("")), Keys(), Mouse(glm::vec2(0.0f)), MouseClick(glm::bvec2(false)), MouseClickProcessed(glm::bvec2(false)), MouseHover(false)
@@ -61,9 +64,9 @@ void Game::Init()
 
     ResourceManager::LoadTexture("Resources/Textures/Sprite_Win.png", true, "winarea");
 
-    ResourceManager::LoadTexture("Resources/Textures/Sprite-cube-first-part.png", true, "cube1");
-    ResourceManager::LoadTexture("Resources/Textures/Sprite-cube-second-part.png", true, "cube1.2");
-    ResourceManager::LoadTexture("Resources/Textures/Sprite-cube-outline.png", true, "cube1.3");
+    ResourceManager::LoadTexture("Resources/Textures/Sprite-cube1-first-part.png", true, "cube1");
+    ResourceManager::LoadTexture("Resources/Textures/Sprite-cube1-second-part.png", true, "cube1.2");
+    ResourceManager::LoadTexture("Resources/Textures/Sprite-cube1-outline.png", true, "cube1.3");
 
     /**************************
      ******** Renderers *******
@@ -98,7 +101,7 @@ void Game::Init()
     playButton->AddHandlerClick(
         [this]()
         {
-            this->State = GameState::GAME_ACTIVE;
+            this->State = GameState::GAME_MENU_LEVEL;
         });
 
     UIButton *playCustomize = new UIButton(glm::vec2(50.0f, 100.0f), customizeText);
@@ -171,10 +174,13 @@ void Game::Init()
      ********* Levels *********
      **************************/
 
-    GameLevel one;
-    one.Load("Resources/Levels/one.xml", this->WindowWidth, this->WindowHeight);
+    for (const auto &entry : std::filesystem::directory_iterator("Resources/Levels/"))
+    {
+        GameLevel level;
+        level.Load(entry.path().string().data(), this->WindowWidth, this->WindowHeight);
+        this->Levels.push_back(level);
+    }
 
-    this->Levels.push_back(one);
     this->Level = 0;
 
     /**************************
@@ -184,6 +190,50 @@ void Game::Init()
     glm::vec2 size(SPRITE_WIDTH, SPRITE_HEIGHT);
     glm::vec2 pos(SPRITE_WIDTH * 1, SPRITE_HEIGHT * (SPRITE_PER_HEIGHT - 1));
     Player = new GamePlayer(pos, size, glm::vec2(SPRITE_WIDTH * 7, 0.0f), ResourceManager::GetTexture("cube1"));
+    Player->Color = orangeColor;
+    Player->SecondPart = ResourceManager::GetTexture("cube1.2");
+    Player->SecondColor = blueColor;
+    Player->Outline = ResourceManager::GetTexture("cube1.3");
+    Player->OutlineColor = glm::vec3(0.0f);
+
+    /**************************
+     ******** UI LEVELS *******
+     **************************/
+
+    std::vector<UIText> uiLevels;
+
+    UICanvas *canvasLevelsInterface = new UICanvas("Levels");
+
+    UIElement *previous = nullptr;
+
+    for (int i = 0; i < this->Levels.size(); i++)
+    {
+        UIText *txt = new UIText("Level " + std::to_string(i + 1), 0.4f, TxtRenderer);
+        UIButton *lvlButton = new UIButton(glm::vec2(50.0f, 50.0f), txt);
+        lvlButton->setColor(primaryColor);
+        lvlButton->setShader(ResourceManager::GetShader("sprite"));
+        lvlButton->AddHandlerClick(
+            [this, i]()
+            {
+                this->Level = i;
+                this->State = GameState::GAME_ACTIVE;
+            });
+
+        if (previous)
+        {
+            lvlButton->setPosition(previous->getPosition() + glm::vec2(0.0f, 25.0f));
+        }
+        else
+        {
+            lvlButton->setPosition(glm::vec2(0.0f, 0.0f));
+        }
+
+        previous = lvlButton;
+
+        canvasLevelsInterface->AddElement(lvlButton);
+    }
+
+    uiRenderer->AddCanvas(canvasLevelsInterface);
 }
 
 void Game::ProcessInput(float dt)
@@ -242,8 +292,61 @@ void Game::ProcessInput(float dt)
             this->MouseHover = false;
         }
     }
+    else if (this->State == GAME_MENU_LEVEL)
+    {
+        bool atLeastOne = false;
+
+        // check if we hover over a button and if a previous button is no longer hovered over
+        auto canvases = uiRenderer->GetCanvases();
+        for (auto &canvas : canvases)
+        {
+            auto elements = canvas.second->GetElements();
+
+            for (auto &element : elements)
+            {
+                UIButton *elementButton = dynamic_cast<UIButton *>(element);
+                if (elementButton)
+                {
+                    if (CheckCollision(this->Mouse, element->getPosition(), element->getSize()))
+                    {
+                        elementButton->getText()->setColor(hoverColor);
+                        atLeastOne = true;
+                        if (this->MouseClick[0] && !this->MouseClickProcessed[0])
+                        {
+                            elementButton->HandleClick();
+                            atLeastOne = false;
+                            this->MouseClickProcessed[0] = true;
+                            break;
+                        }
+                    }
+                    else
+                    {
+                        if (elementButton->getText()->getInitialColor() != elementButton->getText()->getColor())
+                        {
+                            elementButton->getText()->setColor(elementButton->getText()->getInitialColor());
+                        }
+                    }
+                }
+            }
+        }
+
+        if (atLeastOne)
+        {
+            this->MouseHover = true;
+        }
+        else
+        {
+            this->MouseHover = false;
+        }
+    }
     else if (this->State == GAME_ACTIVE)
     {
+        if (this->Keys[GLFW_KEY_S] && !this->KeysProcessed[GLFW_KEY_S])
+        {
+            this->Levels[this->Level].Save(this->WindowWidth, this->WindowHeight);
+            this->KeysProcessed[GLFW_KEY_S] = true;
+        }
+
         if (this->MouseClick[0] && !this->MouseClickProcessed[0])
         {
             int mouseX = static_cast<int>((this->Mouse[0] + Camera->GetPosition().x) / SPRITE_WIDTH);
@@ -338,6 +441,7 @@ void Game::Update(float dt)
 
         std::shared_ptr<GameObstacle> somethingUnder = nullptr;
 
+        // TODO: Remove bottom left and bottom right to resolve occasional collision detection which restart player
         for (int i = -1; i <= 1; i++)
         {
             int objX = playerCenterX + i;
@@ -394,19 +498,19 @@ void Game::Update(float dt)
                         case UP:
                             if (obj->IsSolid())
                             {
-                                Player->Position.y += Player->Size.y - std::abs(difference.y);
-                                Player->Velocity.y *= 0.0f;
-                            }
-                            break;
-                        case DOWN:
-                            if (obj->IsSolid())
-                            {
                                 somethingUnder = obj;
                             }
                             if (obj->IsDangerous())
                             {
                                 Player->Reset();
                                 Camera->SetPosition(cameraInitialPosition);
+                            }
+                            break;
+                        case DOWN:
+                            if (obj->IsSolid())
+                            {
+                                Player->Position.y += Player->Size.y - std::abs(difference.y);
+                                Player->Velocity.y *= 0.0f;
                             }
                             break;
                         default:
@@ -448,6 +552,10 @@ void Game::Render()
         Renderer->DrawSprite(*Camera, ResourceManager::GetTexture("background"), glm::vec2(0.0f, ((this->WindowWidth - this->WindowHeight) * -1.0f) / 2.0f), glm::vec2(this->WindowWidth, this->WindowWidth), 0.0f, primaryBackgroundColor);
         uiRenderer->Render(std::string("Menu"));
     }
+    else if (this->State == GAME_MENU_LEVEL)
+    {
+        uiRenderer->Render(std::string("Levels"));
+    }
     else if (this->State == GAME_ACTIVE || this->State == GAME_WON)
     {
         glm::vec2 sizeB(this->WindowWidth, this->WindowWidth);
@@ -475,9 +583,9 @@ void Game::Render()
 Direction Game::VectorDirection(glm::vec2 target)
 {
     glm::vec2 compass[] = {
-        glm::vec2(0.0f, 1.0f),  // up
+        glm::vec2(0.0f, -1.0f), // up
         glm::vec2(1.0f, 0.0f),  // right
-        glm::vec2(0.0f, -1.0f), // down
+        glm::vec2(0.0f, 1.0f),  // down
         glm::vec2(-1.0f, 0.0f)  // left
     };
 

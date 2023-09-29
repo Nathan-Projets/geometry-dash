@@ -4,7 +4,38 @@ GameLevel::~GameLevel()
 {
 }
 
-void GameLevel::Load(const char *file, unsigned int levelWidth, unsigned int levelHeight)
+void GameLevel::Save(unsigned int levelWidth, unsigned int levelHeight)
+{
+    xml_document<> doc;
+    xml_node<> *root_node = doc.allocate_node(node_element, "Level");
+    doc.append_node(root_node);
+
+    for (auto &tile : this->Tiles)
+    {
+        xml_node<> *child = doc.allocate_node(node_element, "Tile");
+
+        int objX = static_cast<int>(tile.second->Position.x / SPRITE_WIDTH);
+        int objY = static_cast<int>(tile.second->Position.y / SPRITE_HEIGHT);
+
+        child->append_attribute(doc.allocate_attribute("id", doc.allocate_string(std::to_string(tile.second->getType()).data())));
+        child->append_attribute(doc.allocate_attribute("x", doc.allocate_string(std::to_string(objX).c_str())));
+        child->append_attribute(doc.allocate_attribute("y", doc.allocate_string(std::to_string(objY).c_str())));
+
+        root_node->append_node(child);
+    }
+
+    std::string xml_as_string;
+    print(std::back_inserter(xml_as_string), doc, 0);
+
+    std::ofstream file_stored(this->Filepath);
+    file_stored << doc;
+    file_stored.close();
+    doc.clear();
+    
+    std::cout << "Level saved to " << this->Filepath << std::endl;
+}
+
+void GameLevel::Load(char *file, unsigned int levelWidth, unsigned int levelHeight)
 {
     this->Tiles.clear();
 
@@ -46,6 +77,7 @@ void GameLevel::Load(const char *file, unsigned int levelWidth, unsigned int lev
         tileData.push_back(bloc);
     }
 
+    this->Filepath = std::string(file);
     this->Init(tileData, levelWidth, levelHeight);
 }
 
@@ -88,30 +120,18 @@ void GameLevel::Init(std::vector<Bloc> tileData, unsigned int levelWidth, unsign
         numberFL = (levelWidth / sizeFL.x);
     }
 
-    for (int i = 0; i <= numberFL; i++)
+    for (int i = 0; i <= numberFL; i++) // Only visual, to show floor bigger while keeping the tile per tile logic
     {
         float x = i * sizeFL.x;
         float y = SPRITE_HEIGHT * SPRITE_PER_HEIGHT;
 
         GameObstacle obj(glm::vec2((i * 3) * SPRITE_WIDTH, y), glm::vec2(sizeFL.x, sizeFL.y), glm::vec2(0.0f), ResourceManager::GetTexture("ground"), TileCode::FLOOR);
-        obj.setSolid(true);
+        obj.setSolid(false);
         obj.setDangerous(false);
+        obj.setVisible(true);
 
         std::shared_ptr<GameObstacle> gameObj = std::make_shared<GameObstacle>(obj);
-        this->Tiles[std::make_pair(i * 3, SPRITE_PER_HEIGHT)] = gameObj;
-
-        GameObstacle obj1(glm::vec2((i * 3 + 1) * SPRITE_WIDTH, y), glm::vec2(SPRITE_WIDTH, SPRITE_HEIGHT), glm::vec2(0.0f), ResourceManager::GetTexture("ground"));
-        obj1.setSolid(true);
-        obj1.setVisible(false);
-        GameObstacle obj2(glm::vec2((i * 3 + 2) * SPRITE_WIDTH, y), glm::vec2(SPRITE_WIDTH, SPRITE_HEIGHT), glm::vec2(0.0f), ResourceManager::GetTexture("ground"));
-        obj2.setSolid(true);
-        obj2.setVisible(false);
-
-        std::shared_ptr<GameObstacle> gameObj1 = std::make_shared<GameObstacle>(obj1);
-        std::shared_ptr<GameObstacle> gameObj2 = std::make_shared<GameObstacle>(obj2);
-        this->Tiles[std::make_pair(i * 3 + 1, SPRITE_PER_HEIGHT)] = gameObj1;
-        this->Tiles[std::make_pair(i * 3 + 2, SPRITE_PER_HEIGHT)] = gameObj2;
-
+        this->Tiles[std::make_pair((i + 1) * 300, SPRITE_PER_HEIGHT)] = gameObj;
     }
 }
 

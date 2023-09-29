@@ -36,6 +36,8 @@ public:
     void setUnder(std::shared_ptr<GameObstacle> under) { this->Under = under; }
     std::shared_ptr<GameObstacle> getUnder() const { return this->Under; }
 
+    virtual void Draw(SpriteRenderer &renderer, OrthographicCamera &camera) override;
+
 private:
     glm::vec2 InitialPosition;
     glm::vec2 InitialVelocity;
@@ -47,6 +49,10 @@ private:
     float JumpForce;
     bool Jumping;
     glm::vec2 Gravity;
+
+public:
+    Texture2D Outline, SecondPart;
+    glm::vec3 OutlineColor, SecondColor;
 };
 
 #endif

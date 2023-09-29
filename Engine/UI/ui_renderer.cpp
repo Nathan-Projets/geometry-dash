@@ -20,8 +20,4 @@ void UIRenderer::Render(std::string name)
     {
         canvas->second->Render();
     }
-    else
-    {
-        std::cout << "Can't find any canvas of the name : " << name << std::endl;
-    }
 }

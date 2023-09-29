@@ -8,12 +8,14 @@ GamePlayer::GamePlayer(glm::vec2 pos, glm::vec2 size, glm::vec2 velocity, Textur
 {
     this->InitialPosition = pos;
     this->InitialVelocity = velocity;
-    this->Gravity = glm::vec2(0.0f, 6 * 50.0f);
+    this->Gravity = glm::vec2(0.0f, 6.2f * 50.0f);
     this->JumpForce = -9.5 * 50.0f;
     this->Jumping = false;
     this->Acceleration = glm::vec2(0.0f);
     this->Mass = 60;
     this->Under = nullptr;
+    this->SecondColor = this->Color;
+    this->OutlineColor = this->Color;
 }
 
 glm::vec2 GamePlayer::Move(float dt)
@@ -33,8 +35,8 @@ glm::vec2 GamePlayer::Move(float dt)
 
     if (this->Under) // Almost grounded
     {
-        this->Rotation = lerp(this->Rotation, 0.0f, 0.5f);
-        if (this->Position.y + this->Size.y > this->Under->Position.y)  // grounded
+        // this->Rotation = lerp(this->Rotation, 0.0f, 0.5f);
+        if (this->Position.y + this->Size.y > this->Under->Position.y) // grounded
         {
             glm::vec2 centerObj(this->Under->Position + (this->Under->Size / 2.0f));
             if (this->Under->Size.x > SPRITE_WIDTH) // If this is the ground
@@ -48,7 +50,16 @@ glm::vec2 GamePlayer::Move(float dt)
             this->Position.y -= this->Size.y - std::abs(difference.y);
             this->Jumping = false;
             this->Velocity.y *= 0.0f;
-            this->Rotation = 0.0f;
+
+            int r = static_cast<int>(this->Rotation) % 90;
+            if (r <= 45)
+            {
+                this->Rotation = this->Rotation - r;
+            }
+            else
+            {
+                this->Rotation = this->Rotation + (90 - r);
+            }
         }
     }
 
@@ -73,10 +84,27 @@ void GamePlayer::Reset()
 {
     this->Position = this->InitialPosition;
     this->Velocity = this->InitialVelocity;
+    this->Rotation = 0.0f;
 }
 
 void GamePlayer::Reset(glm::vec2 position, glm::vec2 velocity)
 {
     this->Position = position;
     this->Velocity = velocity;
+    this->Rotation = 0.0f;
+}
+
+void GamePlayer::Draw(SpriteRenderer &renderer, OrthographicCamera &camera)
+{
+    renderer.DrawSprite(camera, this->Sprite, this->Position, this->Size, this->Rotation, this->Color);
+
+    if (this->SecondPart.Width > 0)
+    {
+        renderer.DrawSprite(camera, this->SecondPart, this->Position, this->Size, this->Rotation, this->SecondColor);
+    }
+
+    if (this->Outline.Width > 0)
+    {
+        renderer.DrawSprite(camera, this->Outline, this->Position, this->Size, this->Rotation, this->OutlineColor);
+    }
 }

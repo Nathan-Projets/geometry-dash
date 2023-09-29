@@ -51,6 +51,8 @@ UIButton::UIButton(UIText *text) : Rotate(0.0f), Margin(glm::vec2(0.0f)), Paddin
 UIButton::~UIButton()
 {
     glDeleteVertexArrays(1, &this->VAO);
+    delete this->Texture;
+    delete this->Text;
 }
 
 void UIButton::Init()
