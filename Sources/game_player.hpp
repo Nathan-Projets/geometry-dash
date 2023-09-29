@@ -7,6 +7,7 @@
 #include "game_object.hpp"
 #include "game_obstacle.hpp"
 #include "texture.hpp"
+#include "utilities.hpp"
 
 class GamePlayer : public GameObject
 {

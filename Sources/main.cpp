@@ -185,14 +185,5 @@ unsigned char *loadImage(const char *file, bool alpha)
 
     unsigned char *data = stbi_load(file, &width, &height, &nrChannels, 0);
 
-    // if (data != NULL)
-    // {
-    //     stbi_image_free(data);
-    // }
-    // else
-    // {
-    //     std::cout << "Data null" << std::endl;
-    // }
-
     return data;
 }
