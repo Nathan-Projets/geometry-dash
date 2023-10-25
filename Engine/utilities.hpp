@@ -10,7 +10,7 @@
 template <typename T>
 T lerp(const T &start, const T &end, float t)
 {
-    return start + t * (end - start);
+    return start * (1.0 - t) + (end * t);
 }
 
 /**************************

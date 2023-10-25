@@ -1,11 +1,13 @@
 #include "ui_text.hpp"
 
-UIText::UIText(std::string content, float scale, TextRenderer *renderer, glm::vec3 color) : Content(content), Scale(scale), Renderer(renderer)
+UIText::UIText(std::string content, float scale, TextRenderer *renderer, glm::vec3 color) : Content(content), Scale(scale), ScaleHover(scale * 1.1f), Renderer(renderer)
 {
     this->Position = glm::vec2(0.0f);
     this->Size = renderer->computeSizeText(content, scale);
     this->Color = color;
     this->InitialColor = color;
+    this->Hover = false;
+    this->Visible = true;
     Init();
 }
 
@@ -34,29 +36,35 @@ void UIText::Init()
     glBindVertexArray(0);
 }
 
-void UIText::Render()
+void UIText::Render(OrthographicCamera &camera)
 {
+    if (!this->Visible)
+        return;
+
     std::map<char, Character> chars = this->Renderer->getCharacters();
 
     this->Shader.Use();
     this->Shader.SetVector3f("textColor", this->Color);
+    this->Shader.SetMatrix4("projection", camera.GetViewProjectionMatrix());
+
     glActiveTexture(GL_TEXTURE0);
     glBindVertexArray(this->VAO);
 
     float x = this->Position.x;
-    
+    float sizeScale = this->Hover ? this->ScaleHover : this->Scale;
+
     // iterate through all characters
     std::string::const_iterator c;
     for (c = this->Content.begin(); c != this->Content.end(); c++)
     {
         Character ch = chars[*c];
 
-        float xpos = x + ch.Bearing.x * this->Scale;
-        float ypos = this->Position.y + (chars['H'].Bearing.y - ch.Bearing.y) * this->Scale;
+        float xpos = x + ch.Bearing.x * sizeScale;
+        float ypos = this->Position.y + (chars['H'].Bearing.y - ch.Bearing.y) * sizeScale;
 
-        float w = ch.Size.x * this->Scale;
-        float h = ch.Size.y * this->Scale;
-        
+        float w = ch.Size.x * sizeScale;
+        float h = ch.Size.y * sizeScale;
+
         float vertices[6][4] = {
             {xpos, ypos + h, 0.0f, 1.0f},
             {xpos + w, ypos, 1.0f, 0.0f},
@@ -64,8 +72,7 @@ void UIText::Render()
 
             {xpos, ypos + h, 0.0f, 1.0f},
             {xpos + w, ypos + h, 1.0f, 1.0f},
-            {xpos + w, ypos, 1.0f, 0.0f}
-        };
+            {xpos + w, ypos, 1.0f, 0.0f}};
         glBindTexture(GL_TEXTURE_2D, ch.TextureID);
         glBindBuffer(GL_ARRAY_BUFFER, this->VBO);
         glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices);
@@ -73,8 +80,8 @@ void UIText::Render()
 
         glDrawArrays(GL_TRIANGLES, 0, 6);
 
-        int shift = (ch.Advance >> 6) * this->Scale;
-       x += shift;
+        int shift = (ch.Advance >> 6) * sizeScale;
+        x += shift;
     }
 
     glBindVertexArray(0);

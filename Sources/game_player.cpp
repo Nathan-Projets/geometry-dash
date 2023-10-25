@@ -35,7 +35,6 @@ glm::vec2 GamePlayer::Move(float dt)
 
     if (this->Under) // Almost grounded
     {
-        // this->Rotation = lerp(this->Rotation, 0.0f, 0.5f);
         if (this->Position.y + this->Size.y > this->Under->Position.y) // grounded
         {
             glm::vec2 centerObj(this->Under->Position + (this->Under->Size / 2.0f));
@@ -98,12 +97,12 @@ void GamePlayer::Draw(SpriteRenderer &renderer, OrthographicCamera &camera)
 {
     renderer.DrawSprite(camera, this->Sprite, this->Position, this->Size, this->Rotation, this->Color);
 
-    if (this->SecondPart.Width > 0)
+    if (this->SecondPart.Width > 0) // Check existence
     {
         renderer.DrawSprite(camera, this->SecondPart, this->Position, this->Size, this->Rotation, this->SecondColor);
     }
 
-    if (this->Outline.Width > 0)
+    if (this->Outline.Width > 0) // Check existence
     {
         renderer.DrawSprite(camera, this->Outline, this->Position, this->Size, this->Rotation, this->OutlineColor);
     }

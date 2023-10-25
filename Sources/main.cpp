@@ -89,6 +89,12 @@ int main(int argc, char const *argv[])
 
     while (!glfwWindowShouldClose(window))
     {
+        if (game.CloseWindow)
+        {
+            glfwSetWindowShouldClose(window, true);
+            continue;
+        }
+
         float currentFrame = glfwGetTime();
         deltaTime = currentFrame - lastFrame;
 

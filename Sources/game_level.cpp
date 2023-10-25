@@ -17,6 +17,11 @@ void GameLevel::Save(unsigned int levelWidth, unsigned int levelHeight)
         int objX = static_cast<int>(tile.second->Position.x / SPRITE_WIDTH);
         int objY = static_cast<int>(tile.second->Position.y / SPRITE_HEIGHT);
 
+        if (objX > this->Max.x)
+        {
+            this->Max.x = objX;
+        }
+
         child->append_attribute(doc.allocate_attribute("id", doc.allocate_string(std::to_string(tile.second->getType()).data())));
         child->append_attribute(doc.allocate_attribute("x", doc.allocate_string(std::to_string(objX).c_str())));
         child->append_attribute(doc.allocate_attribute("y", doc.allocate_string(std::to_string(objY).c_str())));
@@ -31,8 +36,13 @@ void GameLevel::Save(unsigned int levelWidth, unsigned int levelHeight)
     file_stored << doc;
     file_stored.close();
     doc.clear();
-    
+
     std::cout << "Level saved to " << this->Filepath << std::endl;
+}
+
+void GameLevel::Delete()
+{
+    std::remove(this->Filepath.c_str());
 }
 
 void GameLevel::Load(char *file, unsigned int levelWidth, unsigned int levelHeight)
@@ -66,13 +76,13 @@ void GameLevel::Load(char *file, unsigned int levelWidth, unsigned int levelHeig
         bloc.tile = TILESET.at((TileCode)tileCode);
         bloc.type = (TileCode)tileCode;
 
-        Max.x = -1;
-        Max.y = -1;
+        this->Max.x = -1;
+        this->Max.y = -1;
 
-        if (bloc.x > Max.x)
-            Max.x = bloc.x;
-        if (bloc.y > Max.y)
-            Max.y = bloc.y;
+        if (bloc.x > this->Max.x)
+            this->Max.x = bloc.x;
+        if (bloc.y > this->Max.y)
+            this->Max.y = bloc.y;
 
         tileData.push_back(bloc);
     }

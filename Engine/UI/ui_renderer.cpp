@@ -6,18 +6,10 @@ void UIRenderer::AddCanvas(UICanvas *canvas)
     canvases[canvas->getName()] = canvas;
 }
 
-void UIRenderer::Render()
-{
-    for (const auto &[key, canvas] : canvases)
-    {
-        canvas->Render();
-    }
-}
-
-void UIRenderer::Render(std::string name)
+void UIRenderer::Render(std::string name, OrthographicCamera& camera)
 {
     if (auto canvas = canvases.find(name); canvas != canvases.end())
     {
-        canvas->second->Render();
+        canvas->second->Render(camera);
     }
 }

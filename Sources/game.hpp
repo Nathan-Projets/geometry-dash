@@ -1,7 +1,6 @@
 #ifndef GAME_HPP
 #define GAME_HPP
 
-#include <math.h>
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 
@@ -28,9 +27,8 @@ using namespace irrklang;
 enum GameState
 {
     GAME_MENU,
-    GAME_MENU_CUBE,
     GAME_MENU_LEVEL,
-    GAME_MENU_EDITOR,
+    GAME_EDITOR,
     GAME_ACTIVE,
     GAME_WON,
 };
@@ -58,7 +56,8 @@ public:
     void Update(float dt);
     void Render();
 
-    bool CheckCollision(glm::vec2 point, glm::vec2 posBox, glm::vec2 sizeBox);
+    bool CheckCollision(glm::vec2 point, glm::vec2 posBox, glm::vec2 sizeBox);                         // Collision AABB - POINT / BOX
+    bool CheckCollision(glm::vec2 posBoxA, glm::vec2 sizeBoxA, glm::vec2 posBoxB, glm::vec2 sizeBoxB); // Collision AABB - BOX / BOX
     Direction VectorDirection(glm::vec2 target);
 
     // Inputs
@@ -70,6 +69,8 @@ public:
     glm::bvec2 MouseClick;
     glm::bvec2 MouseClickProcessed;
 
+    bool CloseWindow;
+
     // Levels
     std::vector<GameLevel> Levels;
     unsigned int Level;
@@ -80,7 +81,6 @@ private:
     std::string FramesPerSecond;
 
 public:
-    
 };
 
 #endif

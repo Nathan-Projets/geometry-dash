@@ -1,50 +1,62 @@
 #include "ui_button.hpp"
 
-UIButton::UIButton(glm::vec2 pos, glm::vec2 size, Texture2D *sprite, float rotate, glm::vec3 color) : Rotate(rotate), Margin(glm::vec2(0.0f)), Padding(glm::vec2(5.0f)), Texture(sprite), Text(nullptr)
+UIButton::UIButton(glm::vec2 pos, glm::vec2 size, Texture2D *sprite, float rotate, glm::vec3 color) : Rotate(rotate), Margin(glm::vec2(0.0f)), Padding(glm::vec2(0.0f)), Texture(sprite), Text(nullptr)
 {
     this->Position = pos;
     this->Size = size;
     this->Color = color;
+    this->Hover = false;
+    this->Visible = true;
     Init();
 }
 
-UIButton::UIButton(glm::vec2 pos, glm::vec2 size, Texture2D *sprite, UIText *text, float rotate, glm::vec3 color) : Rotate(rotate), Margin(glm::vec2(0.0f)), Padding(glm::vec2(5.0f)), Texture(sprite), Text(text)
+UIButton::UIButton(glm::vec2 pos, glm::vec2 size, Texture2D *sprite, UIText *text, float rotate, glm::vec3 color) : Rotate(rotate), Margin(glm::vec2(0.0f)), Padding(glm::vec2(0.0f)), Texture(sprite), Text(text)
 {
     this->Position = pos;
     this->Size = size;
     this->Color = color;
+    this->Hover = false;
+    this->Visible = true;
     Init();
 }
 
-UIButton::UIButton(glm::vec2 pos, glm::vec2 size, UIText *text) : Rotate(0.0f), Margin(glm::vec2(0.0f)), Padding(glm::vec2(5.0f)), Texture(nullptr), Text(text)
+UIButton::UIButton(glm::vec2 pos, glm::vec2 size, UIText *text) : Rotate(0.0f), Margin(glm::vec2(0.0f)), Padding(glm::vec2(0.0f)), Texture(nullptr), Text(text)
 {
     this->Position = pos;
     this->Size = size;
     this->Color = glm::vec3(-1.0f);
+    this->Hover = false;
+    this->Visible = true;
     Init();
 }
 
-UIButton::UIButton(glm::vec2 pos, glm::vec2 size) : Rotate(0.0f), Margin(glm::vec2(0.0f)), Padding(glm::vec2(5.0f)), Texture(nullptr), Text(nullptr)
+UIButton::UIButton(glm::vec2 pos, glm::vec2 size) : Rotate(0.0f), Margin(glm::vec2(0.0f)), Padding(glm::vec2(0.0f)), Texture(nullptr), Text(nullptr)
 {
     this->Position = pos;
     this->Size = size;
     this->Color = glm::vec3(-1.0f);
+    this->Hover = false;
+    this->Visible = true;
     Init();
 }
 
-UIButton::UIButton(glm::vec2 pos, UIText *text) : Rotate(0.0f), Margin(glm::vec2(0.0f)), Padding(glm::vec2(5.0f)), Texture(nullptr), Text(text)
+UIButton::UIButton(glm::vec2 pos, UIText *text) : Rotate(0.0f), Margin(glm::vec2(0.0f)), Padding(glm::vec2(0.0f)), Texture(nullptr), Text(text)
 {
     this->Position = pos;
-    this->Size = glm::vec2(0.0f);
+    this->Size = this->Text->getSize();
     this->Color = glm::vec3(-1.0f);
+    this->Hover = false;
+    this->Visible = true;
     Init();
 }
 
-UIButton::UIButton(UIText *text) : Rotate(0.0f), Margin(glm::vec2(0.0f)), Padding(glm::vec2(5.0f)), Texture(nullptr), Text(text)
+UIButton::UIButton(UIText *text) : Rotate(0.0f), Margin(glm::vec2(0.0f)), Padding(glm::vec2(0.0f)), Texture(nullptr), Text(text)
 {
     this->Position = glm::vec2(0.0f);
-    this->Size = glm::vec2(0.0f);
+    this->Size = this->Text->getSize();
     this->Color = glm::vec3(-1.0f);
+    this->Hover = false;
+    this->Visible = true;
     Init();
 }
 
@@ -58,8 +70,12 @@ UIButton::~UIButton()
 void UIButton::Init()
 {
     // change origin of text
-    this->Text->setPosition(this->Position + this->Margin + this->Padding);
-    this->Size = this->Text->getSize();
+    if (this->Text)
+    {
+        this->Text->setPosition(this->Position);
+        this->Text->updateSize();
+        this->Size = this->Text->getSize();
+    }
 
     // configure VAO/VBO
     unsigned int VBO;
@@ -86,19 +102,28 @@ void UIButton::Init()
     glBindVertexArray(0);
 }
 
-void UIButton::Render()
+void UIButton::Render(OrthographicCamera &camera)
 {
+    if (!this->Visible)
+        return;
+
     this->shader.Use();
     glm::mat4 model = glm::mat4(1.0f);
 
-    // Use this->Text->getContent() to get the text size and define the background
-    this->Size = this->Text->getSize();
+    this->shader.SetMatrix4("projection", camera.GetViewProjectionMatrix());
 
-    model = glm::translate(model, glm::vec3(this->Position, 0.0f)); // first translate (transformations are: scale happens first, then rotation, and then final translation happens; reversed order)
+    if (this->Text)
+    {
+        this->Text->setHover(this->Hover);
+        this->Text->updateSize();
+        this->Size = this->Text->getSize();
+    }
 
-    model = glm::translate(model, glm::vec3(0.5f * this->Size.x, 0.5f * this->Size.y, 0.0f));   // move origin of rotation to center of quad
-    model = glm::rotate(model, glm::radians(this->Rotate), glm::vec3(0.0f, 0.0f, 1.0f));        // then rotate
-    model = glm::translate(model, glm::vec3(-0.5f * this->Size.x, -0.5f * this->Size.y, 0.0f)); // move origin back
+    model = glm::translate(model, glm::vec3(this->Position - this->Padding, 0.0f));
+
+    model = glm::translate(model, glm::vec3(0.5f * this->Size.x, 0.5f * this->Size.y, 0.0f));
+    model = glm::rotate(model, glm::radians(this->Rotate), glm::vec3(0.0f, 0.0f, 1.0f));
+    model = glm::translate(model, glm::vec3(-0.5f * this->Size.x, -0.5f * this->Size.y, 0.0f));
 
     model = glm::scale(model, glm::vec3(this->Size + (this->Padding * 2.0f), 1.0f)); // last scale
 
@@ -133,6 +158,6 @@ void UIButton::Render()
 
     if (this->Text)
     {
-        this->Text->Render();
+        this->Text->Render(camera);
     }
 }

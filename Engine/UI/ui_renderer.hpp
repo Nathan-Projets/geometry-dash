@@ -17,8 +17,7 @@ public:
     UICanvas *GetCanvas(std::string canvasName) { return canvases[canvasName]; }
     std::map<std::string, UICanvas *> GetCanvases() { return canvases; }
     void AddCanvas(UICanvas *canvas);
-    void Render(std::string);
-    void Render();
+    void Render(std::string, OrthographicCamera& camera);
 };
 
 #endif

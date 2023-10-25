@@ -196,12 +196,13 @@ glm::vec2 TextRenderer::computeSizeText(std::string content, float scale)
         Character ch = Characters[*c];
 
         float h = ch.Size.y * scale;
+
         if (h > size.y)
         {
             size.y = h;
         }
 
-        int shift = (ch.Advance >> 6) * scale;
+        float shift = (ch.Advance >> 6) * scale;
         size.x += shift;
     }
 

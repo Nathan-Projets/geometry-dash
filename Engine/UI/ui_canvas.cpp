@@ -13,10 +13,10 @@ void UICanvas::AddElement(UIElement *element)
     Elements.push_back(element);
 }
 
-void UICanvas::Render()
+void UICanvas::Render(OrthographicCamera& camera)
 {
     for (UIElement *element : Elements)
     {
-        element->Render();
+        element->Render(camera);
     }
 }

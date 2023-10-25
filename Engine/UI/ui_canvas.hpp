@@ -24,8 +24,11 @@ public:
     void AddElement(UIElement *element);
     UIElement *GetElement(int indice) const { return this->Elements[indice]; }
     std::vector<UIElement *> GetElements() const { return this->Elements; }
+    void ClearElements() { this->Elements.clear(); }
+    void RemoveElement(int indice) { this->Elements.erase(this->Elements.cbegin() + indice); }
+    void RemoveElements(int indice, int number) { this->Elements.erase(this->Elements.cbegin() + indice, this->Elements.cbegin() + indice + number); }
 
-    void Render();
+    void Render(OrthographicCamera &camera);
 
     void setName(std::string name) { this->Name = name; }
     void setType(Layout type) { this->Type = type; }

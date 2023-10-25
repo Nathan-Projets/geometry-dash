@@ -23,25 +23,38 @@ public:
     virtual void setPosition(glm::vec2 position) override
     {
         this->Position = position;
-        this->Text->setPosition(this->Position + this->Margin + this->Padding);
+        if (this->Text)
+        {
+            this->Text->setPosition(this->Position);
+        }
     }
+
+    virtual glm::vec2 getSize() const override { return this->Size + this->Padding * 2.0f; }
+    virtual glm::vec2 getPosition() const override { return this->Position - this->Padding; }
+
     void setText(UIText *text) { this->Text = text; }
     UIText *getText() const { return this->Text; }
+
+    void setTexture(Texture2D *texture) { this->Texture = texture; }
+    Texture2D *getTexture() const { return this->Texture; }
+
     void setMargin(glm::vec2 margin)
     {
         this->Margin = margin;
-        this->Text->setPosition(this->Position + this->Margin + this->Padding);
     }
     void setPadding(glm::vec2 padding)
     {
         this->Padding = padding;
-        this->Text->setPosition(this->Position + this->Margin + this->Padding);
     }
 
-    void AddHandlerClick(std::function<void()> func) { this->handlerClick = func; }
-    void HandleClick() { this->handlerClick(); }
+    void updateScaleText(float scale) { this->Text->setScale(scale); }
+    bool isHover() const { return this->Hover; }
+    void setHover(bool isHover) { this->Hover = isHover; }
 
-    virtual void Render() override;
+    void AddHandlerClick(std::function<void()> func) { this->handlerClick = func; }
+    void HandleClick() { if (this->Visible && this->handlerClick != nullptr) this->handlerClick(); }
+
+    virtual void Render(OrthographicCamera &camera) override;
 
 private:
     float Rotate;
@@ -56,6 +69,7 @@ private:
     unsigned int VAO;
 
     std::function<void()> handlerClick;
+    bool Hover;
 
     void Init();
 };
