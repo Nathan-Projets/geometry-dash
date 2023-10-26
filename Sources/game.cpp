@@ -93,6 +93,11 @@ void Game::Init()
     ResourceManager::LoadTexture("Resources/Textures/Quit-Button.png", true, "quit");
     ResourceManager::LoadTexture("Resources/Textures/Save-Button.png", true, "save");
 
+    ResourceManager::LoadTexture("Resources/Textures/Pause-Button.png", true, "pause");
+    ResourceManager::LoadTexture("Resources/Textures/Resume-Button.png", true, "resume");
+    ResourceManager::LoadTexture("Resources/Textures/Retry-Button.png", true, "retry");
+    ResourceManager::LoadTexture("Resources/Textures/Levels-Button.png", true, "levels");
+
     ResourceManager::LoadTexture("Resources/Textures/New-Level-Button.png", true, "new");
     ResourceManager::LoadTexture("Resources/Textures/Edit-Button.png", true, "edit");
     ResourceManager::LoadTexture("Resources/Textures/Delete-Button.png", true, "delete");
@@ -111,6 +116,8 @@ void Game::Init()
     /**************************
      ********* UI MENU ********
      **************************/
+
+    float padding = 40.0f;
 
     UIButton *quitButton = new UIButton(glm::vec2(this->WindowWidth - 62.0f - 50.0f, 50.0f), glm::vec2(62.0f, 59.0f));
     quitButton->setColor(glm::vec3(1.0f));
@@ -160,6 +167,72 @@ void Game::Init()
     canvasWinInterface->AddElement(winSubText);
 
     uiRenderer->AddCanvas(canvasWinInterface);
+
+    /**************************
+     ******** UI INGAME ********
+     **************************/
+
+    UICanvas *canvasGameInterface = new UICanvas("Game");
+
+    UIButton *pauseButton = new UIButton(glm::vec2(this->WindowWidth - padding - 74.0f, padding), glm::vec2(74.0f, 76.0f));
+    pauseButton->setColor(glm::vec3(1.0f));
+    pauseButton->setShader(ResourceManager::GetShader("sprite"));
+    pauseButton->setTexture(new Texture2D(ResourceManager::GetTexture("pause")));
+    pauseButton->AddHandlerClick(
+        [this]()
+        {
+            this->Levels[this->Level].Pause = true;
+        });
+
+    canvasGameInterface->AddElement(pauseButton);
+
+    uiRenderer->AddCanvas(canvasGameInterface);
+
+    UICanvas *canvasPauseInterface = new UICanvas("Pause");
+
+    UIButton *resumeButton = new UIButton(glm::vec2(0.0f), glm::vec2(154.0f, 156.0f));
+    resumeButton->setPosition(glm::vec2((this->WindowWidth - resumeButton->getSize().x) / 2.0f, (this->WindowHeight - resumeButton->getSize().y) / 2.0f));
+    resumeButton->setColor(glm::vec3(1.0f));
+    resumeButton->setShader(ResourceManager::GetShader("sprite"));
+    resumeButton->setTexture(new Texture2D(ResourceManager::GetTexture("resume")));
+    resumeButton->AddHandlerClick(
+        [this]()
+        {
+            this->Levels[this->Level].Pause = false;
+        });
+
+    canvasPauseInterface->AddElement(resumeButton);
+
+    UIButton *retryButton = new UIButton(glm::vec2(0.0f), glm::vec2(90.0f, 91.0f));
+    retryButton->setPosition(glm::vec2(resumeButton->getPosition().x - retryButton->getSize().x - 40.0f, (this->WindowHeight - retryButton->getSize().y) / 2.0f));
+    retryButton->setColor(glm::vec3(1.0f));
+    retryButton->setShader(ResourceManager::GetShader("sprite"));
+    retryButton->setTexture(new Texture2D(ResourceManager::GetTexture("retry")));
+    retryButton->AddHandlerClick(
+        [this]()
+        {
+            this->Levels[this->Level].Pause = false;
+            Player->Reset();
+            Camera->SetPosition(glm::vec3(0.0f, (this->WindowHeight - Player->getPosition().y) * 7.4f, 0.0f));
+        });
+
+    canvasPauseInterface->AddElement(retryButton);
+
+    UIButton *levelsButton = new UIButton(glm::vec2(0.0f), glm::vec2(90.0f, 91.0f));
+    levelsButton->setPosition(glm::vec2(resumeButton->getPosition().x + resumeButton->getSize().x + 40.0f, (this->WindowHeight - levelsButton->getSize().y) / 2.0f));
+    levelsButton->setColor(glm::vec3(1.0f));
+    levelsButton->setShader(ResourceManager::GetShader("sprite"));
+    levelsButton->setTexture(new Texture2D(ResourceManager::GetTexture("levels")));
+    levelsButton->AddHandlerClick(
+        [this]()
+        {
+            Camera->SetZoom(glm::vec2(1.0f));
+            this->State = GameState::GAME_MENU_LEVEL;
+        });
+
+    canvasPauseInterface->AddElement(levelsButton);
+
+    uiRenderer->AddCanvas(canvasPauseInterface);
 
     /**************************
      ******** UI DEBUG ********
@@ -215,27 +288,8 @@ void Game::Init()
 
     std::vector<UIText> uiLevels;
 
-    float padding = 40.0f;
-
     UICanvas *canvasLevelsButtonInterface = new UICanvas("LevelsButtons");
     UICanvas *canvasLevelsInterface = new UICanvas("Levels");
-
-    UIButton *back = new UIButton(glm::vec2(padding + this->WindowWidth * this->Level, padding), glm::vec2(63.0f, 76.0f));
-    back->setColor(glm::vec3(1.0f));
-    back->setShader(ResourceManager::GetShader("sprite"));
-    back->setTexture(new Texture2D(ResourceManager::GetTexture("back")));
-    back->AddHandlerClick(
-        [this]()
-        {
-            Camera->SetPosition(cameraPositionMenu);
-            Camera->SetZoom(glm::vec2(1.0f));
-            this->State = GAME_MENU;
-        });
-
-    UIButton *newButton = new UIButton(glm::vec2(back->getPosition().x + back->getSize().x + padding, padding), glm::vec2(74.0f, 76.0f));
-    newButton->setColor(glm::vec3(1.0f));
-    newButton->setShader(ResourceManager::GetShader("sprite"));
-    newButton->setTexture(new Texture2D(ResourceManager::GetTexture("new")));
 
     UIButton *previousLevel = new UIButton(glm::vec2(padding), glm::vec2(54.0f * 0.66f, 119.0f * 0.66f));
 
@@ -271,6 +325,104 @@ void Game::Init()
     previousLevel->setVisible(this->Level);
     nextLevel->setVisible(!(this->Level == this->Levels.size() - 1));
 
+    UIButton *back = new UIButton(glm::vec2(padding + this->WindowWidth * this->Level, padding), glm::vec2(63.0f, 76.0f));
+    back->setColor(glm::vec3(1.0f));
+    back->setShader(ResourceManager::GetShader("sprite"));
+    back->setTexture(new Texture2D(ResourceManager::GetTexture("back")));
+    back->AddHandlerClick(
+        [this]()
+        {
+            Camera->SetPosition(cameraPositionMenu);
+            Camera->SetZoom(glm::vec2(1.0f));
+            this->State = GAME_MENU;
+        });
+
+    UIButton *newButton = new UIButton(glm::vec2(back->getPosition().x + back->getSize().x + padding, padding), glm::vec2(74.0f, 76.0f));
+    newButton->setColor(glm::vec3(1.0f));
+    newButton->setShader(ResourceManager::GetShader("sprite"));
+    newButton->setTexture(new Texture2D(ResourceManager::GetTexture("new")));
+    newButton->AddHandlerClick(
+        [this, canvasLevelsInterface, previousLevel, nextLevel]()
+        {
+            GameLevel level;
+            this->Levels.push_back(level);
+            this->Level = this->Levels.size() - 1;
+
+            // Create UI Level
+
+            int i = this->Levels.size() - 1;
+
+            UIButton *lvlButton = new UIButton(new UIText("Level " + std::to_string(i + 1), 1.0f, TxtRenderer));
+            lvlButton->setPadding(glm::vec2(250.0f, 70.0f));
+            lvlButton->setPosition(glm::vec2(this->WindowWidth / 2 - lvlButton->getText()->getSize().x / 2 + this->WindowWidth * i, this->WindowHeight / 2 - lvlButton->getText()->getSize().y / 2));
+            lvlButton->setColor(glm::vec3(1.0f));
+            lvlButton->setShader(ResourceManager::GetShader("sprite"));
+            lvlButton->setTexture(new Texture2D(ResourceManager::GetTexture("levelbg")));
+            lvlButton->AddHandlerClick(
+                [this, i]()
+                {
+                    this->Level = i;
+                    this->Levels[this->Level].Pause = false;
+                    Player->Reset();
+                    Camera->SetPosition(glm::vec3(0.0f, (this->WindowHeight - Player->getPosition().y) * 7.4f, 0.0f));
+                    Camera->SetZoom(glm::vec2(0.55f));
+                    deltaVerticalAxis = glm::vec2(0.0f);
+                    this->State = GameState::GAME_ACTIVE;
+                });
+
+            canvasLevelsInterface->AddElement(lvlButton);
+
+            UIButton *editButton = new UIButton(glm::vec2(lvlButton->getPosition().x + lvlButton->getSize().x - 148.0f * 2.0f - 10.0f, lvlButton->getPosition().y + lvlButton->getSize().y + 10.0f), glm::vec2(148.0f, 50.0f));
+            editButton->setColor(glm::vec3(1.0f));
+            editButton->setShader(ResourceManager::GetShader("sprite"));
+            editButton->setTexture(new Texture2D(ResourceManager::GetTexture("edit")));
+            editButton->AddHandlerClick(
+                [this, i]()
+                {
+                    this->Level = i;
+                    Camera->SetPosition(cameraPositionGame);
+                    Camera->SetZoom(glm::vec2(1.0f));
+                    this->State = GameState::GAME_EDITOR;
+                });
+
+            canvasLevelsInterface->AddElement(editButton);
+
+            UIButton *deleteButton = new UIButton(glm::vec2(lvlButton->getPosition().x + lvlButton->getSize().x - 148.0f, lvlButton->getPosition().y + lvlButton->getSize().y + 10.0f), glm::vec2(148.0f, 50.0f));
+            deleteButton->setColor(glm::vec3(1.0f));
+            deleteButton->setShader(ResourceManager::GetShader("sprite"));
+            deleteButton->setTexture(new Texture2D(ResourceManager::GetTexture("delete")));
+            deleteButton->AddHandlerClick(
+                [this, i, previousLevel, nextLevel, canvasLevelsInterface]()
+                {
+                    this->Level = i;
+                    if (!this->Levels.empty())
+                    {
+                        this->Levels[this->Level].Delete();
+                        this->Levels.erase(this->Levels.begin() + this->Level);
+                    }
+
+                    this->Level = (int)(this->Level - 1) < 0 ? 0 : (int)this->Level - 1;
+
+                    if (this->Levels.empty())
+                    {
+                        canvasLevelsInterface->ClearElements();
+                        previousLevel->setVisible(false);
+                        nextLevel->setVisible(false);
+                    }
+                    else
+                    {
+                        previousLevel->setVisible(this->Level);
+                        nextLevel->setVisible(!(this->Level == this->Levels.size() - 1));
+                    }
+                });
+
+            canvasLevelsInterface->AddElement(deleteButton);
+
+            Camera->SetPosition(cameraPositionGame);
+            Camera->SetZoom(glm::vec2(1.0f));
+            this->State = GAME_EDITOR;
+        });
+
     canvasLevelsButtonInterface->AddElement(nextLevel);
     canvasLevelsButtonInterface->AddElement(previousLevel);
     canvasLevelsButtonInterface->AddElement(back);
@@ -280,8 +432,6 @@ void Game::Init()
 
     for (int i = 0; i < this->Levels.size(); i++)
     {
-        int start = (canvasLevelsInterface->GetElements().size() - 1);
-
         UIButton *lvlButton = new UIButton(new UIText("Level " + std::to_string(i + 1), 1.0f, TxtRenderer));
         lvlButton->setPadding(glm::vec2(250.0f, 70.0f));
         lvlButton->setPosition(glm::vec2(this->WindowWidth / 2 - lvlButton->getText()->getSize().x / 2 + this->WindowWidth * i, this->WindowHeight / 2 - lvlButton->getText()->getSize().y / 2));
@@ -292,6 +442,8 @@ void Game::Init()
             [this, i]()
             {
                 this->Level = i;
+                this->Levels[this->Level].Pause = false;
+                Player->Reset();
                 Camera->SetPosition(glm::vec3(0.0f, (this->WindowHeight - Player->getPosition().y) * 7.4f, 0.0f));
                 Camera->SetZoom(glm::vec2(0.55f));
                 deltaVerticalAxis = glm::vec2(0.0f);
@@ -360,11 +512,12 @@ void Game::Init()
     backButton->setShader(ResourceManager::GetShader("sprite"));
     backButton->setTexture(new Texture2D(ResourceManager::GetTexture("back")));
     backButton->AddHandlerClick(
-        [this]()
+        [this, previousLevel, nextLevel]()
         {
-            std::cout << "Back clicked!" << std::endl;
             Camera->SetPosition(cameraPositionMenu);
             Camera->SetZoom(glm::vec2(1.0f));
+            previousLevel->setVisible(this->Level);
+            nextLevel->setVisible(!(this->Level == this->Levels.size() - 1));
             this->State = GAME_MENU_LEVEL;
         });
 
@@ -375,7 +528,14 @@ void Game::Init()
     saveButton->AddHandlerClick(
         [this]()
         {
-            std::cout << "Save clicked!" << std::endl;
+            if (this->Levels[this->Level].Filepath.empty())
+            {
+                uint64_t ms = duration_cast<milliseconds>(system_clock::now().time_since_epoch()).count();
+                auto filepath = std::string("Resources/Levels/" + std::to_string(ms) + ".xml");
+                std::cout << "Filepath was empty, created random name." << std::endl;
+                this->Levels[this->Level].Filepath = filepath;
+            }
+
             this->Levels[this->Level].Save(this->WindowWidth, this->WindowHeight);
         });
 
@@ -389,16 +549,6 @@ void Game::ProcessInput(float dt)
 {
     if (this->State == GAME_MENU)
     {
-        if (this->Keys[GLFW_KEY_P] && !this->KeysProcessed[GLFW_KEY_P])
-        {
-            Camera->SetPosition(glm::vec3(0.0f, (this->WindowHeight - Player->getPosition().y) * 7.4f, 0.0f));
-            Camera->SetZoom(glm::vec2(0.55f));
-            deltaVerticalAxis = glm::vec2(0.0f);
-            this->State = GAME_ACTIVE;
-            this->Levels[this->Level].Win = false;
-            this->KeysProcessed[GLFW_KEY_P] = true;
-        }
-
         bool atLeastOne = false;
 
         auto elements = uiRenderer->GetCanvas("Menu")->GetElements();
@@ -444,6 +594,9 @@ void Game::ProcessInput(float dt)
             {
                 if (CheckCollision(this->Mouse + glm::vec2(Camera->GetPosition()), elementButton->getPosition(), elementButton->getSize()))
                 {
+                    if (elementButton->getVisible())
+                        atLeastOne = true;
+
                     if (this->MouseClick[0] && !this->MouseClickProcessed[0])
                     {
                         elementButton->HandleClick();
@@ -463,6 +616,9 @@ void Game::ProcessInput(float dt)
             {
                 if (CheckCollision(this->Mouse + glm::vec2(UICamera->GetPosition()), elementButton->getPosition(), elementButton->getSize()))
                 {
+                    if (elementButton->getVisible())
+                        atLeastOne = true;
+
                     if (this->MouseClick[0] && !this->MouseClickProcessed[0])
                     {
                         elementButton->HandleClick();
@@ -474,25 +630,10 @@ void Game::ProcessInput(float dt)
         }
 
         // Change cursor either pointer or default
-        if (atLeastOne)
-        {
-            this->MouseHover = true;
-        }
-        else
-        {
-            this->MouseHover = false;
-        }
+        this->MouseHover = atLeastOne;
     }
     else if (this->State == GAME_ACTIVE)
     {
-        if (this->Keys[GLFW_KEY_Q] && !this->KeysProcessed[GLFW_KEY_Q])
-        {
-            Camera->SetPosition(cameraPositionMenu);
-            Camera->SetZoom(glm::vec2(1.0f));
-            this->State = GAME_MENU;
-            this->KeysProcessed[GLFW_KEY_Q] = true;
-        }
-
         if (this->Keys[GLFW_KEY_SPACE] && !this->KeysProcessed[GLFW_KEY_SPACE])
         {
             if (!Player->IsJumping())
@@ -500,6 +641,64 @@ void Game::ProcessInput(float dt)
                 Player->Jump();
             }
             this->KeysProcessed[GLFW_KEY_SPACE] = true;
+        }
+
+        if (this->MouseClick[0] && !this->MouseClickProcessed[0])
+        {
+            if (!(this->Levels[this->Level].Pause))
+            {
+                bool atLeastOne = false;
+
+                auto elements = uiRenderer->GetCanvas("Game")->GetElements();
+
+                for (auto &element : elements)
+                {
+                    UIButton *elementButton = dynamic_cast<UIButton *>(element);
+                    if (elementButton)
+                    {
+                        if (CheckCollision(this->Mouse + glm::vec2(UICamera->GetPosition()), elementButton->getPosition(), elementButton->getSize()))
+                        {
+                            if (elementButton->getVisible())
+                                atLeastOne = true;
+
+                            if (this->MouseClick[0] && !this->MouseClickProcessed[0])
+                            {
+                                elementButton->HandleClick();
+                                this->MouseClickProcessed[0] = true;
+                            }
+                        }
+                    }
+                }
+
+                this->MouseHover = atLeastOne;
+            }
+            else
+            {
+                bool atLeastOne = false;
+
+                auto elements = uiRenderer->GetCanvas("Pause")->GetElements();
+
+                for (auto &element : elements)
+                {
+                    UIButton *elementButton = dynamic_cast<UIButton *>(element);
+                    if (elementButton)
+                    {
+                        if (CheckCollision(this->Mouse + glm::vec2(UICamera->GetPosition()), elementButton->getPosition(), elementButton->getSize()))
+                        {
+                            if (elementButton->getVisible())
+                                atLeastOne = true;
+
+                            if (this->MouseClick[0] && !this->MouseClickProcessed[0])
+                            {
+                                elementButton->HandleClick();
+                                this->MouseClickProcessed[0] = true;
+                            }
+                        }
+                    }
+                }
+
+                this->MouseHover = atLeastOne;
+            }
         }
     }
     else if (this->State == GAME_WON)
@@ -514,24 +713,20 @@ void Game::ProcessInput(float dt)
     }
     else if (this->State == GAME_EDITOR)
     {
-        if (this->Keys[GLFW_KEY_Q] && !this->KeysProcessed[GLFW_KEY_Q])
-        {
-            Camera->SetPosition(cameraPositionMenu);
-            Camera->SetZoom(glm::vec2(1.0f));
-            this->State = GAME_MENU;
-            this->KeysProcessed[GLFW_KEY_Q] = true;
-        }
+        bool atLeastOne = false;
+        auto elements = uiRenderer->GetCanvas("Editor")->GetElements();
 
-        if (this->MouseClick[0] && !this->MouseClickProcessed[0])
+        for (auto &element : elements)
         {
-            auto elements = uiRenderer->GetCanvas("Editor")->GetElements();
-
-            for (auto &element : elements)
+            UIButton *elementButton = dynamic_cast<UIButton *>(element);
+            if (elementButton)
             {
-                UIButton *elementButton = dynamic_cast<UIButton *>(element);
-                if (elementButton)
+                if (CheckCollision(this->Mouse + glm::vec2(UICamera->GetPosition()), elementButton->getPosition(), elementButton->getSize()))
                 {
-                    if (CheckCollision(this->Mouse + glm::vec2(UICamera->GetPosition()), elementButton->getPosition(), elementButton->getSize()))
+                    if (elementButton->getVisible())
+                        atLeastOne = true;
+
+                    if (this->MouseClick[0] && !this->MouseClickProcessed[0])
                     {
                         elementButton->HandleClick();
                         this->MouseClickProcessed[0] = true;
@@ -539,7 +734,12 @@ void Game::ProcessInput(float dt)
                     }
                 }
             }
+        }
 
+        this->MouseHover = atLeastOne;
+
+        if (this->MouseClick[0] && !this->MouseClickProcessed[0])
+        {
             int mouseX = static_cast<int>((this->Mouse[0] + Camera->GetPosition().x) / SPRITE_WIDTH); // cast unnecessary but here we go
             int mouseY = static_cast<int>((this->Mouse[1] + Camera->GetPosition().y) / SPRITE_HEIGHT);
 
@@ -589,129 +789,125 @@ void Game::Update(float dt)
 
     if (this->State == GAME_ACTIVE)
     {
-        glm::vec2 lastPosition = Player->getPosition();
-        glm::vec2 newPosition = Player->Move(dt);
-        glm::vec2 deltaPosition = newPosition - lastPosition;
-
-        glm::vec3 newPositionCamera = glm::vec3(Camera->GetPosition().x + deltaPosition.x, Camera->GetPosition().y + deltaPosition.y, Camera->GetPosition().z);
-        newPositionCamera.y = glm::mix(Camera->GetPosition().y, newPositionCamera.y, 0.3f);
-
-        float sizeLevel = (this->Levels[this->Level].Max.x + 1) * SPRITE_WIDTH;
-        if (newPositionCamera.x + this->WindowWidth * 0.55f < sizeLevel)
+        if (!(this->Levels[this->Level].Pause))
         {
-            Camera->SetPosition(newPositionCamera);
-        }
-        else
-        {
-            Camera->SetPosition(glm::vec3(Camera->GetPosition().x, newPositionCamera.y, Camera->GetPosition().z));
-        }
+            glm::vec2 lastPosition = Player->getPosition();
+            glm::vec2 newPosition = Player->Move(dt);
+            glm::vec2 deltaPosition = newPosition - lastPosition;
 
-        // Check collision player's neighbours
+            glm::vec3 newPositionCamera = glm::vec3(Camera->GetPosition().x + deltaPosition.x, Camera->GetPosition().y + deltaPosition.y, Camera->GetPosition().z);
+            newPositionCamera.y = glm::mix(Camera->GetPosition().y, newPositionCamera.y, 0.3f);
 
-        int playerCenterX = static_cast<int>((Player->getPosition().x + (Player->Size.x / 2.0f)) / SPRITE_WIDTH);
-        int playerCenterY = static_cast<int>((Player->getPosition().y + (Player->Size.y / 2.0f)) / SPRITE_HEIGHT);
-
-        std::shared_ptr<GameObstacle> somethingUnder = nullptr;
-
-        // Bottom
-        auto it = this->Levels[this->Level].Tiles.find(std::make_pair(playerCenterX, playerCenterY + 1));
-        if (it != this->Levels[this->Level].Tiles.end())
-        {
-            auto obj = it->second;
-
-            if (obj->IsSolid())
+            float sizeLevel = (this->Levels[this->Level].Max.x + 1) * SPRITE_WIDTH;
+            if (newPositionCamera.x + this->WindowWidth * 0.55f < sizeLevel)
             {
-                somethingUnder = obj;
+                Camera->SetPosition(newPositionCamera);
             }
-        }
-
-        // Center (itself)
-
-        it = this->Levels[this->Level].Tiles.find(std::make_pair(playerCenterX, playerCenterY));
-        if (it != this->Levels[this->Level].Tiles.end())
-        {
-            auto obj = it->second;
-            if (CheckCollision(Player->Position, Player->Size, obj->Position, obj->Size))
+            else
             {
-                if (obj->IsSolid() || obj->IsDangerous())
+                Camera->SetPosition(glm::vec3(Camera->GetPosition().x, newPositionCamera.y, Camera->GetPosition().z));
+            }
+
+            // Check collision player's neighbours
+
+            int playerCenterX = static_cast<int>((Player->getPosition().x + (Player->Size.x / 2.0f)) / SPRITE_WIDTH);
+            int playerCenterY = static_cast<int>((Player->getPosition().y + (Player->Size.y / 2.0f)) / SPRITE_HEIGHT);
+
+            std::shared_ptr<GameObstacle> somethingUnder = nullptr;
+
+            // Bottom
+            auto it = this->Levels[this->Level].Tiles.find(std::make_pair(playerCenterX, playerCenterY + 1));
+            if (it != this->Levels[this->Level].Tiles.end())
+            {
+                auto obj = it->second;
+
+                if (obj->IsSolid())
                 {
-                    Player->Reset();
-                    Camera->SetPosition(glm::vec3(0.0f, (this->WindowHeight - Player->getPosition().y) * 7.4f, 0.0f));
+                    somethingUnder = obj;
                 }
             }
-        }
 
-        // Right Top
-        it = this->Levels[this->Level].Tiles.find(std::make_pair(playerCenterX + 1, playerCenterY - 1));
-        if (it != this->Levels[this->Level].Tiles.end())
-        {
-            auto obj = it->second;
-            if (CheckCollision(Player->Position, Player->Size, obj->Position, obj->Size))
+            // Center (itself)
+
+            it = this->Levels[this->Level].Tiles.find(std::make_pair(playerCenterX, playerCenterY));
+            if (it != this->Levels[this->Level].Tiles.end())
             {
-                if (obj->IsSolid() || obj->IsDangerous())
+                auto obj = it->second;
+                if (CheckCollision(Player->Position, Player->Size, obj->Position, obj->Size))
                 {
-                    Player->Reset();
-                    Camera->SetPosition(glm::vec3(0.0f, (this->WindowHeight - Player->getPosition().y) * 7.4f, 0.0f));
+                    if (obj->IsSolid() || obj->IsDangerous())
+                    {
+                        Player->Reset();
+                        Camera->SetPosition(glm::vec3(0.0f, (this->WindowHeight - Player->getPosition().y) * 7.4f, 0.0f));
+                    }
                 }
             }
-        }
 
-        // Right - Some limitation by doing only right collision but here we go (simplicité)
-        it = this->Levels[this->Level].Tiles.find(std::make_pair(playerCenterX + 1, playerCenterY));
-        if (it != this->Levels[this->Level].Tiles.end())
-        {
-            auto obj = it->second;
-
-            if (CheckCollision(Player->Position, Player->Size, obj->Position, obj->Size))
+            // Right Top
+            it = this->Levels[this->Level].Tiles.find(std::make_pair(playerCenterX + 1, playerCenterY - 1));
+            if (it != this->Levels[this->Level].Tiles.end())
             {
-                if (obj->IsSolid() || obj->IsDangerous())
+                auto obj = it->second;
+                if (CheckCollision(Player->Position, Player->Size, obj->Position, obj->Size))
                 {
-                    Player->Reset();
-                    Camera->SetPosition(glm::vec3(0.0f, (this->WindowHeight - Player->getPosition().y) * 7.4f, 0.0f));
+                    if (obj->IsSolid() || obj->IsDangerous())
+                    {
+                        Player->Reset();
+                        Camera->SetPosition(glm::vec3(0.0f, (this->WindowHeight - Player->getPosition().y) * 7.4f, 0.0f));
+                    }
                 }
             }
-        }
 
-        // Top
-        it = this->Levels[this->Level].Tiles.find(std::make_pair(playerCenterX, playerCenterY - 1));
-        if (it != this->Levels[this->Level].Tiles.end())
-        {
-            auto obj = it->second;
-
-            if (CheckCollision(Player->Position, Player->Size, obj->Position, obj->Size))
+            // Right - Some limitation by doing only right collision but here we go (simplicité)
+            it = this->Levels[this->Level].Tiles.find(std::make_pair(playerCenterX + 1, playerCenterY));
+            if (it != this->Levels[this->Level].Tiles.end())
             {
-                if (obj->IsSolid() || obj->IsDangerous())
+                auto obj = it->second;
+
+                if (CheckCollision(Player->Position, Player->Size, obj->Position, obj->Size))
                 {
-                    Player->Reset();
-                    Camera->SetPosition(glm::vec3(0.0f, (this->WindowHeight - Player->getPosition().y) * 7.4f, 0.0f));
+                    if (obj->IsSolid() || obj->IsDangerous())
+                    {
+                        Player->Reset();
+                        Camera->SetPosition(glm::vec3(0.0f, (this->WindowHeight - Player->getPosition().y) * 7.4f, 0.0f));
+                    }
                 }
             }
-        }
 
-        if (Player->getPosition().x + Player->Size.x > sizeLevel)
-        {
-            this->Levels[this->Level].Win = true;
-        }
-
-        if (!this->Levels[this->Level].IsCompleted())
-        {
-            Player->setUnder(somethingUnder);
-
-            if (!Player->getUnder())
+            // Top
+            it = this->Levels[this->Level].Tiles.find(std::make_pair(playerCenterX, playerCenterY - 1));
+            if (it != this->Levels[this->Level].Tiles.end())
             {
-                Player->setIsJumping(true);
+                auto obj = it->second;
+
+                if (CheckCollision(Player->Position, Player->Size, obj->Position, obj->Size))
+                {
+                    if (obj->IsSolid() || obj->IsDangerous())
+                    {
+                        Player->Reset();
+                        Camera->SetPosition(glm::vec3(0.0f, (this->WindowHeight - Player->getPosition().y) * 7.4f, 0.0f));
+                    }
+                }
             }
-        }
-        else
-        {
-            this->State = GAME_WON;
-        }
-    }
-    else if (this->State == GAME_MENU)
-    {
-        if (Player->Position != Player->getInitialVelocity())
-        {
-            Player->Reset();
+
+            if (Player->getPosition().x + Player->Size.x > sizeLevel)
+            {
+                this->Levels[this->Level].Win = true;
+            }
+
+            if (!this->Levels[this->Level].IsCompleted())
+            {
+                Player->setUnder(somethingUnder);
+
+                if (!Player->getUnder())
+                {
+                    Player->setIsJumping(true);
+                }
+            }
+            else
+            {
+                this->State = GAME_WON;
+            }
         }
     }
     else if (this->State == GAME_MENU_LEVEL)
@@ -755,6 +951,17 @@ void Game::Render()
         this->Levels[this->Level].Draw(*Renderer, *Camera);
         Player->Draw(*Renderer, *Camera);
         uiRenderer->Render(std::string("Debug"), *UICamera);
+
+        if (this->Levels[this->Level].Pause)
+        {
+            glm::vec2 sizeBG(1280.0f * 0.85f, 358.0f * 0.85f);
+            Renderer->DrawSprite(*UICamera, ResourceManager::GetTexture("levelbg"), glm::vec2((this->WindowWidth - sizeBG.x) / 2.0f, (this->WindowHeight - sizeBG.y) / 2.0f), sizeBG, 0.0f, primaryBackgroundColor);
+            uiRenderer->Render(std::string("Pause"), *UICamera);
+        }
+        else
+        {
+            uiRenderer->Render(std::string("Game"), *UICamera);
+        }
     }
     else if (this->State == GAME_EDITOR)
     {

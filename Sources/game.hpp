@@ -24,6 +24,9 @@ using namespace irrklang;
 #include "game_obstacle.hpp"
 #include "game_level.hpp"
 
+#include <chrono>
+using namespace std::chrono;
+
 enum GameState
 {
     GAME_MENU,

@@ -2,6 +2,7 @@
 #define UI_CANVAS_HPP
 
 #include <iostream>
+#include <algorithm>
 #include <vector>
 
 #include "ui_element.hpp"
@@ -14,6 +15,12 @@ enum Layout
     VERTICAL
 };
 
+template <typename T>
+void delete_pointed_to(T *const ptr)
+{
+    delete ptr;
+}
+
 class UICanvas
 {
 public:
@@ -24,7 +31,7 @@ public:
     void AddElement(UIElement *element);
     UIElement *GetElement(int indice) const { return this->Elements[indice]; }
     std::vector<UIElement *> GetElements() const { return this->Elements; }
-    void ClearElements() { this->Elements.clear(); }
+    void ClearElements();
     void RemoveElement(int indice) { this->Elements.erase(this->Elements.cbegin() + indice); }
     void RemoveElements(int indice, int number) { this->Elements.erase(this->Elements.cbegin() + indice, this->Elements.cbegin() + indice + number); }
 

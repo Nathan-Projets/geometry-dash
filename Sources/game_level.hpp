@@ -33,11 +33,12 @@ public:
     std::map<std::pair<int, int>, std::shared_ptr<GameObstacle>> Tiles;
     std::map<std::pair<int, int>, std::shared_ptr<GameObstacle>> Grounds;
 
-    bool Win;
+    bool Win, Pause;
     glm::vec2 Max;
     std::string Filepath;
+    int LastSave;
 
-    GameLevel() : Max(glm::vec2(0.0f)) {}
+    GameLevel() : Win(false), Pause(false), Max(glm::vec2(0.0f)), Filepath(std::string("")), LastSave(0) {}
     ~GameLevel();
     // loads level from file
     void Load(char *file, unsigned int levelWidth, unsigned int levelHeight);

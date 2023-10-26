@@ -6,6 +6,8 @@ GameLevel::~GameLevel()
 
 void GameLevel::Save(unsigned int levelWidth, unsigned int levelHeight)
 {
+    this->LastSave = this->Tiles.size();
+
     xml_document<> doc;
     xml_node<> *root_node = doc.allocate_node(node_element, "Level");
     doc.append_node(root_node);

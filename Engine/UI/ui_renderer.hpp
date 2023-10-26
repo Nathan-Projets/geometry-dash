@@ -10,7 +10,6 @@
 class UIRenderer
 {
 private:
-    // std::vector<UICanvas *> canvases;
     std::map<std::string, UICanvas *> canvases;
 
 public:
