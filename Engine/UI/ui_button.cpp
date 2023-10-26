@@ -4,6 +4,7 @@ UIButton::UIButton(glm::vec2 pos, glm::vec2 size, Texture2D *sprite, float rotat
 {
     this->Position = pos;
     this->Size = size;
+    this->InitialSize = size;
     this->Color = color;
     this->Hover = false;
     this->Visible = true;
@@ -14,6 +15,7 @@ UIButton::UIButton(glm::vec2 pos, glm::vec2 size, Texture2D *sprite, UIText *tex
 {
     this->Position = pos;
     this->Size = size;
+    this->InitialSize = size;
     this->Color = color;
     this->Hover = false;
     this->Visible = true;
@@ -24,6 +26,7 @@ UIButton::UIButton(glm::vec2 pos, glm::vec2 size, UIText *text) : Rotate(0.0f), 
 {
     this->Position = pos;
     this->Size = size;
+    this->InitialSize = size;
     this->Color = glm::vec3(-1.0f);
     this->Hover = false;
     this->Visible = true;
@@ -34,6 +37,7 @@ UIButton::UIButton(glm::vec2 pos, glm::vec2 size) : Rotate(0.0f), Margin(glm::ve
 {
     this->Position = pos;
     this->Size = size;
+    this->InitialSize = size;
     this->Color = glm::vec3(-1.0f);
     this->Hover = false;
     this->Visible = true;
@@ -44,6 +48,7 @@ UIButton::UIButton(glm::vec2 pos, UIText *text) : Rotate(0.0f), Margin(glm::vec2
 {
     this->Position = pos;
     this->Size = this->Text->getSize();
+    this->InitialSize = this->Size;
     this->Color = glm::vec3(-1.0f);
     this->Hover = false;
     this->Visible = true;
@@ -54,6 +59,7 @@ UIButton::UIButton(UIText *text) : Rotate(0.0f), Margin(glm::vec2(0.0f)), Paddin
 {
     this->Position = glm::vec2(0.0f);
     this->Size = this->Text->getSize();
+    this->InitialSize = this->Size;
     this->Color = glm::vec3(-1.0f);
     this->Hover = false;
     this->Visible = true;
@@ -75,6 +81,7 @@ void UIButton::Init()
         this->Text->setPosition(this->Position);
         this->Text->updateSize();
         this->Size = this->Text->getSize();
+        this->InitialSize = this->Size;
     }
 
     // configure VAO/VBO
@@ -119,7 +126,16 @@ void UIButton::Render(OrthographicCamera &camera)
         this->Size = this->Text->getSize();
     }
 
-    model = glm::translate(model, glm::vec3(this->Position - this->Padding, 0.0f));
+    glm::vec2 hoverSize(this->InitialSize * 1.05f);
+
+    this->Size = this->Hover ? glm::mix(this->Size, hoverSize, 0.5f) : glm::mix(this->Size, this->InitialSize, 0.5f);
+
+    glm::vec2 delta((this->Size - this->InitialSize) * 0.5f);
+
+    if (this->Text)
+        this->Text->setPosition(this->Position - delta);
+
+    model = glm::translate(model, glm::vec3(this->Position - this->Padding - delta, 0.0f));
 
     model = glm::translate(model, glm::vec3(0.5f * this->Size.x, 0.5f * this->Size.y, 0.0f));
     model = glm::rotate(model, glm::radians(this->Rotate), glm::vec3(0.0f, 0.0f, 1.0f));

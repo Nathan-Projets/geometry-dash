@@ -32,7 +32,7 @@ public:
     void setScale(float scale)
     {
         this->Scale = scale;
-        this->ScaleHover = scale * 1.1f;
+        this->ScaleHover = scale * 1.05f;
         this->updateSize();
     }
     void updateSize()

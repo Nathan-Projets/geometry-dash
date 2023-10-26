@@ -1,6 +1,6 @@
 #include "ui_text.hpp"
 
-UIText::UIText(std::string content, float scale, TextRenderer *renderer, glm::vec3 color) : Content(content), Scale(scale), ScaleHover(scale * 1.1f), Renderer(renderer)
+UIText::UIText(std::string content, float scale, TextRenderer *renderer, glm::vec3 color) : Content(content), Scale(scale), ScaleHover(scale * 1.05f), Renderer(renderer)
 {
     this->Position = glm::vec2(0.0f);
     this->Size = renderer->computeSizeText(content, scale);

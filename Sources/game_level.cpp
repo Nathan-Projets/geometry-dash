@@ -120,17 +120,13 @@ void GameLevel::Init(std::vector<Bloc> tileData, unsigned int levelWidth, unsign
 
     float sizeLevel = this->Max.x * SPRITE_WIDTH;
     if (sizeLevel < levelWidth)
-    {
         sizeLevel = levelWidth;
-    }
 
     glm::vec2 sizeFL(SPRITE_WIDTH * 3, SPRITE_HEIGHT * 3);
 
     int numberFL = ceil(sizeLevel / sizeFL.x);
     if (numberFL < (levelWidth / sizeFL.x))
-    {
         numberFL = (levelWidth / sizeFL.x);
-    }
 
     for (int i = 0; i <= numberFL; i++) // Only visual, to show floor bigger while keeping the tile per tile logic
     {

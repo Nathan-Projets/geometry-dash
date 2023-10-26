@@ -11,6 +11,9 @@
 class UIButton : public UIElement
 {
 public:
+    glm::vec2 InitialSize;
+
+public:
     UIButton(glm::vec2 pos, glm::vec2 size, Texture2D *sprite, float rotate = 0.0f, glm::vec3 color = glm::vec3(-1.0f));
     UIButton(glm::vec2 pos, glm::vec2 size, Texture2D *sprite, UIText *text, float rotate = 0.0f, glm::vec3 color = glm::vec3(-1.0f));
     UIButton(glm::vec2 pos, glm::vec2 size, UIText *text);
@@ -52,7 +55,11 @@ public:
     void setHover(bool isHover) { this->Hover = isHover; }
 
     void AddHandlerClick(std::function<void()> func) { this->handlerClick = func; }
-    void HandleClick() { if (this->Visible && this->handlerClick != nullptr) this->handlerClick(); }
+    void HandleClick()
+    {
+        if (this->Visible && this->handlerClick != nullptr)
+            this->handlerClick();
+    }
 
     virtual void Render(OrthographicCamera &camera) override;
 

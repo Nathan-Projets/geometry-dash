@@ -36,6 +36,7 @@ Game::Game(unsigned int width, unsigned int height) : WindowWidth(width), Window
 
 Game::~Game()
 {
+    delete UICamera;
     delete Camera;
     delete Player;
     delete Renderer;
@@ -597,12 +598,19 @@ void Game::ProcessInput(float dt)
                     if (elementButton->getVisible())
                         atLeastOne = true;
 
+                    elementButton->setHover(true);
+
                     if (this->MouseClick[0] && !this->MouseClickProcessed[0])
                     {
                         elementButton->HandleClick();
                         atLeastOne = false;
+                        elementButton->setHover(false);
                         this->MouseClickProcessed[0] = true;
                     }
+                }
+                else
+                {
+                    elementButton->setHover(false);
                 }
             }
         }
@@ -619,12 +627,19 @@ void Game::ProcessInput(float dt)
                     if (elementButton->getVisible())
                         atLeastOne = true;
 
+                    elementButton->setHover(true);
+
                     if (this->MouseClick[0] && !this->MouseClickProcessed[0])
                     {
                         elementButton->HandleClick();
                         atLeastOne = false;
+                        elementButton->setHover(false);
                         this->MouseClickProcessed[0] = true;
                     }
+                }
+                else
+                {
+                    elementButton->setHover(false);
                 }
             }
         }
@@ -643,62 +658,73 @@ void Game::ProcessInput(float dt)
             this->KeysProcessed[GLFW_KEY_SPACE] = true;
         }
 
-        if (this->MouseClick[0] && !this->MouseClickProcessed[0])
+        if (!(this->Levels[this->Level].Pause))
         {
-            if (!(this->Levels[this->Level].Pause))
+            bool atLeastOne = false;
+
+            auto elements = uiRenderer->GetCanvas("Game")->GetElements();
+
+            for (auto &element : elements)
             {
-                bool atLeastOne = false;
-
-                auto elements = uiRenderer->GetCanvas("Game")->GetElements();
-
-                for (auto &element : elements)
+                UIButton *elementButton = dynamic_cast<UIButton *>(element);
+                if (elementButton)
                 {
-                    UIButton *elementButton = dynamic_cast<UIButton *>(element);
-                    if (elementButton)
+                    if (CheckCollision(this->Mouse + glm::vec2(UICamera->GetPosition()), elementButton->getPosition(), elementButton->getSize()))
                     {
-                        if (CheckCollision(this->Mouse + glm::vec2(UICamera->GetPosition()), elementButton->getPosition(), elementButton->getSize()))
-                        {
-                            if (elementButton->getVisible())
-                                atLeastOne = true;
+                        if (elementButton->getVisible())
+                            atLeastOne = true;
 
-                            if (this->MouseClick[0] && !this->MouseClickProcessed[0])
-                            {
-                                elementButton->HandleClick();
-                                this->MouseClickProcessed[0] = true;
-                            }
+                        elementButton->setHover(true);
+
+                        if (this->MouseClick[0] && !this->MouseClickProcessed[0])
+                        {
+                            elementButton->HandleClick();
+                            elementButton->setHover(false);
+                            this->MouseClickProcessed[0] = true;
                         }
                     }
-                }
-
-                this->MouseHover = atLeastOne;
-            }
-            else
-            {
-                bool atLeastOne = false;
-
-                auto elements = uiRenderer->GetCanvas("Pause")->GetElements();
-
-                for (auto &element : elements)
-                {
-                    UIButton *elementButton = dynamic_cast<UIButton *>(element);
-                    if (elementButton)
+                    else
                     {
-                        if (CheckCollision(this->Mouse + glm::vec2(UICamera->GetPosition()), elementButton->getPosition(), elementButton->getSize()))
-                        {
-                            if (elementButton->getVisible())
-                                atLeastOne = true;
-
-                            if (this->MouseClick[0] && !this->MouseClickProcessed[0])
-                            {
-                                elementButton->HandleClick();
-                                this->MouseClickProcessed[0] = true;
-                            }
-                        }
+                        elementButton->setHover(false);
                     }
                 }
-
-                this->MouseHover = atLeastOne;
             }
+
+            this->MouseHover = atLeastOne;
+        }
+        else
+        {
+            bool atLeastOne = false;
+
+            auto elements = uiRenderer->GetCanvas("Pause")->GetElements();
+
+            for (auto &element : elements)
+            {
+                UIButton *elementButton = dynamic_cast<UIButton *>(element);
+                if (elementButton)
+                {
+                    if (CheckCollision(this->Mouse + glm::vec2(UICamera->GetPosition()), elementButton->getPosition(), elementButton->getSize()))
+                    {
+                        if (elementButton->getVisible())
+                            atLeastOne = true;
+
+                        elementButton->setHover(true);
+
+                        if (this->MouseClick[0] && !this->MouseClickProcessed[0])
+                        {
+                            elementButton->HandleClick();
+                            elementButton->setHover(false);
+                            this->MouseClickProcessed[0] = true;
+                        }
+                    }
+                    else
+                    {
+                        elementButton->setHover(false);
+                    }
+                }
+            }
+
+            this->MouseHover = atLeastOne;
         }
     }
     else if (this->State == GAME_WON)
@@ -707,6 +733,7 @@ void Game::ProcessInput(float dt)
         {
             Camera->SetPosition(cameraPositionMenu);
             Camera->SetZoom(glm::vec2(1.0f));
+            this->Levels[this->Level].Win = false;
             this->State = GAME_MENU;
             this->KeysProcessed[GLFW_KEY_ENTER] = true;
         }
@@ -726,12 +753,19 @@ void Game::ProcessInput(float dt)
                     if (elementButton->getVisible())
                         atLeastOne = true;
 
+                    elementButton->setHover(true);
+
                     if (this->MouseClick[0] && !this->MouseClickProcessed[0])
                     {
                         elementButton->HandleClick();
+                        elementButton->setHover(false);
                         this->MouseClickProcessed[0] = true;
                         return;
                     }
+                }
+                else
+                {
+                    elementButton->setHover(false);
                 }
             }
         }
