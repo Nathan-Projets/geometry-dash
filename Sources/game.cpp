@@ -91,6 +91,7 @@ void Game::Init()
     ResourceManager::LoadTexture("Resources/Textures/Decoration-top.png", true, "decotop");
 
     ResourceManager::LoadTexture("Resources/Textures/Quit-Button.png", true, "quit");
+    ResourceManager::LoadTexture("Resources/Textures/Save-Button.png", true, "save");
 
     ResourceManager::LoadTexture("Resources/Textures/New-Level-Button.png", true, "new");
     ResourceManager::LoadTexture("Resources/Textures/Edit-Button.png", true, "edit");
@@ -347,6 +348,41 @@ void Game::Init()
     }
 
     uiRenderer->AddCanvas(canvasLevelsInterface);
+
+    /**************************
+     ******** UI EDITOR *******
+     **************************/
+
+    UICanvas *canvasEditorInterface = new UICanvas("Editor");
+
+    UIButton *backButton = new UIButton(glm::vec2(padding), glm::vec2(63.0f, 76.0f));
+    backButton->setColor(glm::vec3(1.0f));
+    backButton->setShader(ResourceManager::GetShader("sprite"));
+    backButton->setTexture(new Texture2D(ResourceManager::GetTexture("back")));
+    backButton->AddHandlerClick(
+        [this]()
+        {
+            std::cout << "Back clicked!" << std::endl;
+            Camera->SetPosition(cameraPositionMenu);
+            Camera->SetZoom(glm::vec2(1.0f));
+            this->State = GAME_MENU_LEVEL;
+        });
+
+    UIButton *saveButton = new UIButton(glm::vec2(backButton->getPosition().x + backButton->getSize().x + padding, padding), glm::vec2(74.0f, 76.0f));
+    saveButton->setColor(glm::vec3(1.0f));
+    saveButton->setShader(ResourceManager::GetShader("sprite"));
+    saveButton->setTexture(new Texture2D(ResourceManager::GetTexture("save")));
+    saveButton->AddHandlerClick(
+        [this]()
+        {
+            std::cout << "Save clicked!" << std::endl;
+            this->Levels[this->Level].Save(this->WindowWidth, this->WindowHeight);
+        });
+
+    canvasEditorInterface->AddElement(backButton);
+    canvasEditorInterface->AddElement(saveButton);
+
+    uiRenderer->AddCanvas(canvasEditorInterface);
 }
 
 void Game::ProcessInput(float dt)
@@ -478,12 +514,6 @@ void Game::ProcessInput(float dt)
     }
     else if (this->State == GAME_EDITOR)
     {
-        if (this->Keys[GLFW_KEY_S] && !this->KeysProcessed[GLFW_KEY_S])
-        {
-            this->Levels[this->Level].Save(this->WindowWidth, this->WindowHeight);
-            this->KeysProcessed[GLFW_KEY_S] = true;
-        }
-
         if (this->Keys[GLFW_KEY_Q] && !this->KeysProcessed[GLFW_KEY_Q])
         {
             Camera->SetPosition(cameraPositionMenu);
@@ -494,6 +524,22 @@ void Game::ProcessInput(float dt)
 
         if (this->MouseClick[0] && !this->MouseClickProcessed[0])
         {
+            auto elements = uiRenderer->GetCanvas("Editor")->GetElements();
+
+            for (auto &element : elements)
+            {
+                UIButton *elementButton = dynamic_cast<UIButton *>(element);
+                if (elementButton)
+                {
+                    if (CheckCollision(this->Mouse + glm::vec2(UICamera->GetPosition()), elementButton->getPosition(), elementButton->getSize()))
+                    {
+                        elementButton->HandleClick();
+                        this->MouseClickProcessed[0] = true;
+                        return;
+                    }
+                }
+            }
+
             int mouseX = static_cast<int>((this->Mouse[0] + Camera->GetPosition().x) / SPRITE_WIDTH); // cast unnecessary but here we go
             int mouseY = static_cast<int>((this->Mouse[1] + Camera->GetPosition().y) / SPRITE_HEIGHT);
 
@@ -724,6 +770,8 @@ void Game::Render()
         }
 
         this->Levels[this->Level].Draw(*Renderer, *Camera);
+
+        uiRenderer->Render(std::string("Editor"), *UICamera);
     }
 
     if (this->State == GAME_WON)
