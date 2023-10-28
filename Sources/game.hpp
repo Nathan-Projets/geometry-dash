@@ -13,6 +13,7 @@
 using namespace irrklang;
 
 #include "orthographic_camera.hpp"
+#include "particle_generator.hpp"
 #include "resource_manager.hpp"
 #include "sprite_renderer.hpp"
 #include "text_renderer.hpp"

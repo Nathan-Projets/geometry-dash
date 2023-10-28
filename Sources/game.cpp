@@ -3,6 +3,7 @@
 UIRenderer *uiRenderer;
 SpriteRenderer *Renderer;
 TextRenderer *TxtRenderer;
+ParticleGenerator *Particles;
 ISoundEngine *SoundEngine = createIrrKlangDevice();
 
 OrthographicCamera *Camera;
@@ -40,10 +41,11 @@ Game::Game(unsigned int width, unsigned int height) : WindowWidth(width), Window
 
 Game::~Game()
 {
-    delete UICamera;
     delete Camera;
     delete Player;
+    delete UICamera;
     delete Renderer;
+    delete Particles;
     delete uiRenderer;
     delete TxtRenderer;
     SoundEngine->drop();
@@ -67,9 +69,13 @@ void Game::Init()
      **************************/
 
     ResourceManager::LoadShader("Resources/Shaders/sprite.vs", "Resources/Shaders/sprite.frag", nullptr, "sprite");
+    ResourceManager::LoadShader("Resources/Shaders/particle.vs", "Resources/Shaders/particle.frag", nullptr, "particle");
 
     ResourceManager::GetShader("sprite").Use().SetInteger("image", 0);
     ResourceManager::GetShader("sprite").SetMatrix4("projection", Camera->GetViewProjectionMatrix());
+
+    ResourceManager::GetShader("particle").Use().SetInteger("sprite", 0);
+    ResourceManager::GetShader("particle").SetMatrix4("projection", Camera->GetViewProjectionMatrix());
 
     ResourceManager::LoadTexture("Resources/Textures/menu_bg_hd.png", true, "background");
     ResourceManager::LoadTexture("Resources/Textures/ground.png", true, "ground");
@@ -116,6 +122,8 @@ void Game::Init()
     TxtRenderer->Load("Resources/Fonts/GeometryDash.ttf", 48);
 
     uiRenderer = new UIRenderer();
+
+    Particles = new ParticleGenerator(ResourceManager::GetShader("particle"), 120);
 
     /**************************
      ********* UI MENU ********
@@ -866,18 +874,20 @@ void Game::Update(float dt)
             glm::vec2 newPosition = Player->Move(dt);
             glm::vec2 deltaPosition = newPosition - lastPosition;
 
+            Particles->Update(dt, *Player, 2, glm::vec2(-10.0f, Player->Size.y - 10.0f));
+            if (Player->IsJumping())
+                Particles->Stop();
+            else
+                Particles->Start();
+
             glm::vec3 newPositionCamera = glm::vec3(Camera->GetPosition().x + deltaPosition.x, Camera->GetPosition().y + deltaPosition.y, Camera->GetPosition().z);
             newPositionCamera.y = glm::mix(Camera->GetPosition().y, newPositionCamera.y, 0.3f);
 
             float sizeLevel = (this->Levels[this->Level].Max.x + 1) * SPRITE_WIDTH;
             if (newPositionCamera.x + this->WindowWidth * 0.55f < sizeLevel)
-            {
                 Camera->SetPosition(newPositionCamera);
-            }
             else
-            {
                 Camera->SetPosition(glm::vec3(Camera->GetPosition().x, newPositionCamera.y, Camera->GetPosition().z));
-            }
 
             // Check collision player's neighbours
 
@@ -1032,6 +1042,7 @@ void Game::Render()
         }
 
         this->Levels[this->Level].Draw(*Renderer, *Camera);
+        Particles->Draw(*Camera);
         Player->Draw(*Renderer, *Camera);
         uiRenderer->Render(std::string("Debug"), *UICamera);
 
