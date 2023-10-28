@@ -25,8 +25,7 @@ enum TileCode
     NOTHING = -1,
     FLOOR = 0,
     SPIKE = 1,
-    WINAREA = 2,
-    CIRCLE = 3
+    CIRCLE = 2
 };
 
 struct Tile
@@ -40,7 +39,6 @@ const std::map<TileCode, Tile> TILESET
 {
     {TileCode::FLOOR, {"ground", true, false}},
     {TileCode::SPIKE, {"spike", false, true}},
-    {TileCode::WINAREA, {"winarea", false, false}},
     {TileCode::CIRCLE, {"circle", false, false}}
 };
 

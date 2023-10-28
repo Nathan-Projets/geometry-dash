@@ -7,6 +7,7 @@ add_executable(
     game_level.cpp
     game_player.cpp
     game_obstacle.cpp
+    slot_inventory.cpp
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE Engine UIEngine glfw glad glm stb freetype irrKlang rapidxml)

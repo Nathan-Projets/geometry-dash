@@ -9,6 +9,10 @@ OrthographicCamera *Camera;
 OrthographicCamera *UICamera;
 GamePlayer *Player;
 
+std::vector<Slot *> Slots;
+int ActiveSlot = 0;
+int LastSlot = 0;
+
 glm::vec2 lastGroundedPos(0.0f);
 glm::vec2 deltaVerticalAxis(0.0f);
 float cameraSpeed = 2.0f;
@@ -74,8 +78,6 @@ void Game::Init()
     ResourceManager::LoadTexture("Resources/Textures/Sprite-little-spike.png", true, "littlespike");
     ResourceManager::LoadTexture("Resources/Textures/Circle-Jump.png", true, "circle");
 
-    ResourceManager::LoadTexture("Resources/Textures/Sprite_Win.png", true, "winarea");
-
     ResourceManager::LoadTexture("Resources/Textures/Sprite-cube1-first-part.png", true, "cube1");
     ResourceManager::LoadTexture("Resources/Textures/Sprite-cube1-second-part.png", true, "cube1.2");
     ResourceManager::LoadTexture("Resources/Textures/Sprite-cube1-outline.png", true, "cube1.3");
@@ -93,6 +95,7 @@ void Game::Init()
 
     ResourceManager::LoadTexture("Resources/Textures/Quit-Button.png", true, "quit");
     ResourceManager::LoadTexture("Resources/Textures/Save-Button.png", true, "save");
+    ResourceManager::LoadTexture("Resources/Textures/Empty-Slot.png", true, "slot");
 
     ResourceManager::LoadTexture("Resources/Textures/Pause-Button.png", true, "pause");
     ResourceManager::LoadTexture("Resources/Textures/Resume-Button.png", true, "resume");
@@ -544,6 +547,27 @@ void Game::Init()
     canvasEditorInterface->AddElement(saveButton);
 
     uiRenderer->AddCanvas(canvasEditorInterface);
+
+    float margin = 20.0f;
+    auto tilesetSize = TILESET.size();
+    glm::vec2 sizeContainer(60.0f, tilesetSize * 60.0f + tilesetSize - 1 * margin);
+
+    for (int i = 0; i < tilesetSize; i++)
+    {
+        auto tile = TILESET.at((TileCode)i);
+
+        glm::vec2 position(padding, this->WindowHeight / 2.0f - sizeContainer.y / 2.0f + i * (60.0f + margin));
+        Slot *slotItem = new Slot(position, glm::vec2(60.0f), i);
+        slotItem->SetItem(Renderer, new Texture2D(ResourceManager::GetTexture(tile.TextureID)));
+        if (i == 0)
+            slotItem->SetSelected(true);
+        slotItem->AddHandlerClick(
+            [i]()
+            {
+                ActiveSlot = i;
+            });
+        Slots.push_back(slotItem);
+    }
 }
 
 void Game::ProcessInput(float dt)
@@ -770,6 +794,19 @@ void Game::ProcessInput(float dt)
             }
         }
 
+        for (auto slot : Slots)
+        {
+            if (CheckCollision(this->Mouse + glm::vec2(UICamera->GetPosition()), slot->GetPosition(), slot->GetSize()))
+            {
+                atLeastOne = true;
+                if (this->MouseClick[0] && !this->MouseClickProcessed[0])
+                {
+                    slot->HandleClick();
+                    this->MouseClickProcessed[0] = true;
+                }
+            }
+        }
+
         this->MouseHover = atLeastOne;
 
         if (this->MouseClick[0] && !this->MouseClickProcessed[0])
@@ -787,9 +824,9 @@ void Game::ProcessInput(float dt)
             {
                 glm::vec2 pos(mouseX * SPRITE_WIDTH, mouseY * SPRITE_HEIGHT);
                 glm::vec2 size(SPRITE_WIDTH, SPRITE_HEIGHT);
-                glm::vec3 color(0.49f, 0.49f, 1.0f);
+                glm::vec3 color(1.0f);
 
-                std::shared_ptr<GameObstacle> gameObj = std::make_shared<GameObstacle>(pos, size, glm::vec2(0.0f), ResourceManager::GetTexture(TILESET.at(TileCode::FLOOR).TextureID), TileCode::FLOOR);
+                std::shared_ptr<GameObstacle> gameObj = std::make_shared<GameObstacle>(pos, size, glm::vec2(0.0f), ResourceManager::GetTexture(TILESET.at((TileCode)ActiveSlot).TextureID), (TileCode)ActiveSlot);
                 gameObj->Color = color;
                 gameObj->setSolid(true);
 
@@ -948,6 +985,18 @@ void Game::Update(float dt)
     {
         Camera->SetPosition(glm::mix(Camera->GetPosition(), glm::vec3(this->WindowWidth * this->Level, 0.0f, 0.0f), 0.1f));
     }
+    else if (this->State == GAME_EDITOR)
+    {
+        if (LastSlot != ActiveSlot)
+        {
+            for (auto slot : Slots)
+            {
+                slot->SetSelected((ActiveSlot == slot->ItemID));
+            }
+
+            LastSlot = ActiveSlot;
+        }
+    }
 }
 
 void Game::Render()
@@ -1013,6 +1062,11 @@ void Game::Render()
         this->Levels[this->Level].Draw(*Renderer, *Camera);
 
         uiRenderer->Render(std::string("Editor"), *UICamera);
+
+        for (auto slot : Slots)
+        {
+            slot->Render(*UICamera);
+        }
     }
 
     if (this->State == GAME_WON)

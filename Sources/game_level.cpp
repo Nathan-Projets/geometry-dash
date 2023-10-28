@@ -99,16 +99,13 @@ void GameLevel::Init(std::vector<Bloc> tileData, unsigned int levelWidth, unsign
 
     for (const Bloc &bloc : tileData)
     {
-        glm::vec3 color(0.49f, 0.49f, 1.0f);
+        // glm::vec3 color(0.49f, 0.49f, 1.0f);
+        glm::vec3 color(1.0f);
         glm::vec2 pos(bloc.x * SPRITE_WIDTH, bloc.y * SPRITE_HEIGHT);
         glm::vec2 size(SPRITE_WIDTH, SPRITE_HEIGHT);
 
         GameObstacle obj(pos, size, glm::vec2(0.0f), ResourceManager::GetTexture(bloc.tile.TextureID), bloc.type);
         obj.Color = color;
-        if (bloc.type == TileCode::WINAREA)
-        {
-            obj.Color = glm::vec3(0.631f, 1.0f, 0.784f);
-        }
         obj.setSolid(bloc.tile.Solid);
         obj.setDangerous(bloc.tile.Dangerous);
 
