@@ -38,7 +38,7 @@ public:
     std::string Filepath;
     int LastSave;
 
-    GameLevel() : Win(false), Pause(false), Max(glm::vec2(0.0f)), Filepath(std::string("")), LastSave(0) {}
+    GameLevel();
     ~GameLevel();
     // loads level from file
     void Load(char *file, unsigned int levelWidth, unsigned int levelHeight);
@@ -49,6 +49,7 @@ public:
     void Draw(SpriteRenderer &renderer, OrthographicCamera &camera);
 
     bool IsCompleted() const { return this->Win; }
+    void AddGroundTiles(int levelWidth, int levelHeight);
 
 private:
     // initialize level from tile data

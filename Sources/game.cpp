@@ -357,11 +357,11 @@ void Game::Init()
         [this, canvasLevelsInterface, previousLevel, nextLevel]()
         {
             GameLevel level;
+            level.AddGroundTiles(this->WindowWidth, this->WindowHeight);
             this->Levels.push_back(level);
             this->Level = this->Levels.size() - 1;
 
             // Create UI Level
-
             int i = this->Levels.size() - 1;
 
             UIButton *lvlButton = new UIButton(new UIText("Level " + std::to_string(i + 1), 1.0f, TxtRenderer));
@@ -874,7 +874,7 @@ void Game::Update(float dt)
             glm::vec2 newPosition = Player->Move(dt);
             glm::vec2 deltaPosition = newPosition - lastPosition;
 
-            Particles->Update(dt, *Player, 2, glm::vec2(-10.0f, Player->Size.y - 10.0f));
+            Particles->Update(dt, *Player, 2, glm::vec2(-10.0f, Player->Size.y - 6.0f));
             if (Player->IsJumping())
                 Particles->Stop();
             else
@@ -896,9 +896,19 @@ void Game::Update(float dt)
 
             std::shared_ptr<GameObstacle> somethingUnder = nullptr;
 
-            // Bottom
+            // Bottom (in Tiles and in Grounds)
             auto it = this->Levels[this->Level].Tiles.find(std::make_pair(playerCenterX, playerCenterY + 1));
             if (it != this->Levels[this->Level].Tiles.end())
+            {
+                auto obj = it->second;
+
+                if (obj->IsSolid())
+                {
+                    somethingUnder = obj;
+                }
+            }
+            it = this->Levels[this->Level].Grounds.find(std::make_pair(playerCenterX, playerCenterY + 1));
+            if (it != this->Levels[this->Level].Grounds.end())
             {
                 auto obj = it->second;
 

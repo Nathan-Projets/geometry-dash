@@ -1,5 +1,9 @@
 #include "game_level.hpp"
 
+GameLevel::GameLevel() : Win(false), Pause(false), Max(glm::vec2(0.0f)), Filepath(std::string("")), LastSave(0)
+{
+}
+
 GameLevel::~GameLevel()
 {
 }
@@ -99,7 +103,6 @@ void GameLevel::Init(std::vector<Bloc> tileData, unsigned int levelWidth, unsign
 
     for (const Bloc &bloc : tileData)
     {
-        // glm::vec3 color(0.49f, 0.49f, 1.0f);
         glm::vec3 color(1.0f);
         glm::vec2 pos(bloc.x * SPRITE_WIDTH, bloc.y * SPRITE_HEIGHT);
         glm::vec2 size(SPRITE_WIDTH, SPRITE_HEIGHT);
@@ -113,30 +116,29 @@ void GameLevel::Init(std::vector<Bloc> tileData, unsigned int levelWidth, unsign
         this->Tiles[std::make_pair(int(std::ceil(bloc.x)), int(std::ceil(bloc.y)))] = gameObj;
     }
 
-    // Add grounds tile
+    this->AddGroundTiles(levelWidth, levelHeight);
+}
 
-    float sizeLevel = this->Max.x * SPRITE_WIDTH;
+void GameLevel::AddGroundTiles(int levelWidth, int levelHeight)
+{
+    int numberTiles = this->Max.x;
+    float sizeLevel = numberTiles * SPRITE_WIDTH;
     if (sizeLevel < levelWidth)
-        sizeLevel = levelWidth;
-
-    glm::vec2 sizeFL(SPRITE_WIDTH * 3, SPRITE_HEIGHT * 3);
-
-    int numberFL = ceil(sizeLevel / sizeFL.x);
-    if (numberFL < (levelWidth / sizeFL.x))
-        numberFL = (levelWidth / sizeFL.x);
-
-    for (int i = 0; i <= numberFL; i++) // Only visual, to show floor bigger while keeping the tile per tile logic
     {
-        float x = i * sizeFL.x;
-        float y = SPRITE_HEIGHT * SPRITE_PER_HEIGHT;
+        sizeLevel = levelWidth;
+        numberTiles = SPRITE_PER_WIDTH;
+    }
 
-        GameObstacle obj(glm::vec2((i * 3) * SPRITE_WIDTH, y), glm::vec2(sizeFL.x, sizeFL.y), glm::vec2(0.0f), ResourceManager::GetTexture("ground"), TileCode::FLOOR);
-        obj.setSolid(false);
-        obj.setDangerous(false);
-        obj.setVisible(true);
+    float y = SPRITE_HEIGHT * SPRITE_PER_HEIGHT;
+
+    for (int i = 0; i < numberTiles + 1; i++)
+    {
+        GameObstacle obj(glm::vec2(i * SPRITE_WIDTH, y), glm::vec2(SPRITE_WIDTH, SPRITE_HEIGHT), glm::vec2(0.0f), ResourceManager::GetTexture("ground"), TileCode::FLOOR);
+        obj.setSolid(true);
+        obj.setVisible(false);
 
         std::shared_ptr<GameObstacle> gameObj = std::make_shared<GameObstacle>(obj);
-        this->Tiles[std::make_pair((i + 1) * 300, SPRITE_PER_HEIGHT)] = gameObj;
+        this->Grounds[std::make_pair(i, SPRITE_PER_HEIGHT)] = gameObj;
     }
 }
 
@@ -145,5 +147,18 @@ void GameLevel::Draw(SpriteRenderer &renderer, OrthographicCamera &camera)
     for (auto &tile : this->Tiles)
     {
         tile.second->Draw(renderer, camera);
+    }
+
+    int numberTiles = this->Max.x;
+    float sizeLevel = numberTiles * SPRITE_WIDTH;
+    if (sizeLevel < SCREEN_WIDTH)
+    {
+        sizeLevel = SCREEN_WIDTH;
+        numberTiles = SPRITE_PER_WIDTH;
+    }
+
+    for (int i = 0; i < numberTiles + 1; i += 3)
+    {
+        renderer.DrawSprite(camera, ResourceManager::GetTexture("ground"), glm::vec2(i * SPRITE_WIDTH, SPRITE_HEIGHT * SPRITE_PER_HEIGHT), glm::vec2(SPRITE_WIDTH * 3, SPRITE_HEIGHT * 3));
     }
 }

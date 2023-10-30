@@ -32,8 +32,8 @@ void ParticleGenerator::Update(float dt, GameObject &object, unsigned int newPar
         p.Life -= dt; // reduce life
         if (p.Life > 0.0f)
         { // particle is alive, thus update
-            p.Position -= p.Velocity / 10.0f * dt;
-            p.Size -= 1.0f * dt;
+            p.Position -= p.Velocity * dt;
+            p.Size -= 2.5f * dt;
             p.Color.a -= dt * 2.5f;
             if (p.Size.x < 0.0f)
                 p.Life = 0.0f;
@@ -131,7 +131,7 @@ unsigned int ParticleGenerator::firstUnusedParticle()
 
 void ParticleGenerator::respawnParticle(Particle &particle, GameObject &object, glm::vec2 offset)
 {
-    float random = ((rand() % 100) - 50) / 10.0f;     // between -5 and 5
+    float random = ((rand() % 100) - 50) / 20.0f;     // between -5 and 5
     float rColor = 0.19f + ((rand() % 100) / 255.0f); // 150 - 50
     particle.Position = object.Position + random + offset;
     particle.Position.x = object.Position.x;

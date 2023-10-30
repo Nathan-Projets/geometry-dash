@@ -8,8 +8,8 @@ GamePlayer::GamePlayer(glm::vec2 pos, glm::vec2 size, glm::vec2 velocity, Textur
 {
     this->InitialPosition = pos;
     this->InitialVelocity = velocity;
-    this->Gravity = glm::vec2(0.0f, 6.2f * 50.0f);
-    this->JumpForce = -9.5 * 50.0f;
+    this->Gravity = glm::vec2(0.0f, 11.8f * SPRITE_HEIGHT);
+    this->JumpForce = -20.0f * SPRITE_HEIGHT;
     this->Jumping = false;
     this->Acceleration = glm::vec2(0.0f);
     this->Mass = 60;
@@ -30,7 +30,7 @@ glm::vec2 GamePlayer::Move(float dt)
 
     if (this->Jumping)
     {
-        this->Rotation += glm::degrees(0.033f);
+        this->Rotation += glm::degrees(0.043f);
     }
 
     if (this->Under) // Almost grounded
@@ -50,14 +50,14 @@ glm::vec2 GamePlayer::Move(float dt)
             this->Jumping = false;
             this->Velocity.y *= 0.0f;
 
-            int r = static_cast<int>(this->Rotation) % 90;
+            int r = (int)this->Rotation % 90;
             if (r <= 45)
             {
-                this->Rotation = this->Rotation - r;
+                this->Rotation -= r;
             }
             else
             {
-                this->Rotation = this->Rotation + (90 - r);
+                this->Rotation += (90 - r);
             }
         }
     }
