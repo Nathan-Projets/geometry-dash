@@ -25,6 +25,9 @@ public:
     bool IsVisible() const { return this->Visible; }
     void setVisible(bool visible) { this->Visible = visible; }
 
+    bool IsInteracted() const { return this->Interacted; }
+    void setInteracted(bool interacted) { this->Interacted = interacted; }
+
     TileCode getType() const { return this->Type; }
     void setType(TileCode type)
     {
@@ -35,10 +38,14 @@ public:
         }
     }
 
+
     virtual void Draw(SpriteRenderer &renderer, OrthographicCamera &camera) override;
+    void Reset();
 
 private:
     bool Solid, Dangerous;
+    // Variable to know if this obj has been "used"
+    bool Interacted;
     bool Visible;
     TileCode Type;
 };

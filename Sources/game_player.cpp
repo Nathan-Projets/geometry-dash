@@ -11,6 +11,7 @@ GamePlayer::GamePlayer(glm::vec2 pos, glm::vec2 size, glm::vec2 velocity, Textur
     this->Gravity = glm::vec2(0.0f, 11.8f * SPRITE_HEIGHT);
     this->JumpForce = -20.0f * SPRITE_HEIGHT;
     this->Jumping = false;
+    this->CanDoubleJump = false;
     this->Acceleration = glm::vec2(0.0f);
     this->Mass = 60;
     this->Under = nullptr;
@@ -23,6 +24,10 @@ glm::vec2 GamePlayer::Move(float dt)
     if (this->Jumping)
     {
         this->ApplyForce(this->Gravity * this->Gravity);
+    }
+    else
+    {
+        this->CanJump(false);
     }
 
     this->Velocity += this->Acceleration * dt;
@@ -69,6 +74,7 @@ glm::vec2 GamePlayer::Move(float dt)
 
 void GamePlayer::Jump()
 {
+    this->Velocity.y *= 0.0f;
     this->Velocity.y += this->JumpForce;
     this->Jumping = true;
     this->Under = nullptr;

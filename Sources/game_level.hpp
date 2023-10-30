@@ -44,6 +44,7 @@ public:
     void Load(char *file, unsigned int levelWidth, unsigned int levelHeight);
     void Save(unsigned int levelWidth, unsigned int levelHeight);
     void Delete();
+    void Reset();
 
     // render level
     void Draw(SpriteRenderer &renderer, OrthographicCamera &camera);

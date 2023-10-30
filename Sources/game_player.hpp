@@ -32,6 +32,10 @@ public:
 
     bool IsJumping() const { return this->Jumping; }
     void setIsJumping(bool isJumping) { this->Jumping = isJumping; }
+    // Able or disable the ability to double jump
+    void CanJump(bool canJump) { this->CanDoubleJump = canJump; }
+    // Check if the player can double jump
+    bool DoubleJump() const { return this->CanDoubleJump; }
 
     void setUnder(std::shared_ptr<GameObstacle> under) { this->Under = under; }
     std::shared_ptr<GameObstacle> getUnder() const { return this->Under; }
@@ -47,7 +51,7 @@ private:
     std::shared_ptr<GameObstacle> Under;
 
     float JumpForce;
-    bool Jumping;
+    bool Jumping, CanDoubleJump;
     glm::vec2 Gravity;
 
 public:

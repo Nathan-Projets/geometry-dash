@@ -223,7 +223,7 @@ void Game::Init()
     retryButton->AddHandlerClick(
         [this]()
         {
-            this->Levels[this->Level].Pause = false;
+            this->Levels[this->Level].Reset();
             Player->Reset();
             Camera->SetPosition(glm::vec3(0.0f, (this->WindowHeight - Player->getPosition().y) * 7.4f, 0.0f));
         });
@@ -374,7 +374,7 @@ void Game::Init()
                 [this, i]()
                 {
                     this->Level = i;
-                    this->Levels[this->Level].Pause = false;
+                    this->Levels[this->Level].Reset();
                     Player->Reset();
                     Camera->SetPosition(glm::vec3(0.0f, (this->WindowHeight - Player->getPosition().y) * 7.4f, 0.0f));
                     Camera->SetZoom(glm::vec2(0.55f));
@@ -454,7 +454,7 @@ void Game::Init()
             [this, i]()
             {
                 this->Level = i;
-                this->Levels[this->Level].Pause = false;
+                this->Levels[this->Level].Reset();
                 Player->Reset();
                 Camera->SetPosition(glm::vec3(0.0f, (this->WindowHeight - Player->getPosition().y) * 7.4f, 0.0f));
                 Camera->SetZoom(glm::vec2(0.55f));
@@ -687,6 +687,15 @@ void Game::ProcessInput(float dt)
             {
                 Player->Jump();
             }
+            else
+            {
+                if (Player->DoubleJump())
+                {
+                    Player->Jump();
+                    Player->CanJump(false);
+                }
+            }
+
             this->KeysProcessed[GLFW_KEY_SPACE] = true;
         }
 
@@ -834,9 +843,12 @@ void Game::ProcessInput(float dt)
                 glm::vec2 size(SPRITE_WIDTH, SPRITE_HEIGHT);
                 glm::vec3 color(1.0f);
 
-                std::shared_ptr<GameObstacle> gameObj = std::make_shared<GameObstacle>(pos, size, glm::vec2(0.0f), ResourceManager::GetTexture(TILESET.at((TileCode)ActiveSlot).TextureID), (TileCode)ActiveSlot);
+                auto tile = TILESET.at((TileCode)ActiveSlot);
+
+                std::shared_ptr<GameObstacle> gameObj = std::make_shared<GameObstacle>(pos, size, glm::vec2(0.0f), ResourceManager::GetTexture(tile.TextureID), (TileCode)ActiveSlot);
                 gameObj->Color = color;
-                gameObj->setSolid(true);
+                gameObj->setSolid(tile.Solid);
+                gameObj->setDangerous(tile.Dangerous);
 
                 this->Levels[this->Level].Tiles[std::make_pair(mouseX, mouseY)] = gameObj;
             }
@@ -863,8 +875,8 @@ void Game::ProcessInput(float dt)
 void Game::Update(float dt)
 {
     this->FramesPerSecond = "FPS: " + std::to_string(int(std::ceil(1.0f / dt)));
-    ((UIText *)uiRenderer->GetCanvas("Debug")->GetElement(0))->setContent(this->FramesPerSecond);                                                             // FPS Text
-    ((UIText *)uiRenderer->GetCanvas("Debug")->GetElement(1))->setContent(std::string(std::to_string(this->Mouse.x) + ", " + std::to_string(this->Mouse.y))); // Mouse Position Text
+    ((UIText *)uiRenderer->GetCanvas("Debug")->GetElement(0))->setContent(this->FramesPerSecond); // FPS Text
+    // ((UIText *)uiRenderer->GetCanvas("Debug")->GetElement(1))->setContent(std::string(std::to_string(this->Mouse.x) + ", " + std::to_string(this->Mouse.y))); // Mouse Position Text
 
     if (this->State == GAME_ACTIVE)
     {
@@ -890,23 +902,31 @@ void Game::Update(float dt)
                 Camera->SetPosition(glm::vec3(Camera->GetPosition().x, newPositionCamera.y, Camera->GetPosition().z));
 
             // Check collision player's neighbours
+            // This is horrible to read but I don't want to use a loop, I need control over each tile
 
             int playerCenterX = static_cast<int>((Player->getPosition().x + (Player->Size.x / 2.0f)) / SPRITE_WIDTH);
             int playerCenterY = static_cast<int>((Player->getPosition().y + (Player->Size.y / 2.0f)) / SPRITE_HEIGHT);
 
             std::shared_ptr<GameObstacle> somethingUnder = nullptr;
 
-            // Bottom (in Tiles and in Grounds)
+            // Bottom (in Tiles)
             auto it = this->Levels[this->Level].Tiles.find(std::make_pair(playerCenterX, playerCenterY + 1));
             if (it != this->Levels[this->Level].Tiles.end())
             {
                 auto obj = it->second;
+
+                if (obj->getType() == TileCode::CIRCLE && !obj->IsInteracted())
+                {
+                    Player->CanJump(true);
+                    obj->setInteracted(true);
+                }
 
                 if (obj->IsSolid())
                 {
                     somethingUnder = obj;
                 }
             }
+            // Bottom (in Grounds)
             it = this->Levels[this->Level].Grounds.find(std::make_pair(playerCenterX, playerCenterY + 1));
             if (it != this->Levels[this->Level].Grounds.end())
             {
@@ -918,6 +938,23 @@ void Game::Update(float dt)
                 }
             }
 
+            // Bottom left
+            it = this->Levels[this->Level].Tiles.find(std::make_pair(playerCenterX - 1, playerCenterY + 1));
+            if (it != this->Levels[this->Level].Tiles.end())
+            {
+                auto obj = it->second;
+
+                if (obj->IsSolid() && !somethingUnder)
+                {
+                    auto d = somethingUnder;
+
+                    if (CheckCollision(Player->Position, Player->Size, obj->Position, obj->Size + 8.0f))
+                    {
+                        somethingUnder = obj;
+                    }
+                }
+            }
+
             // Center (itself)
 
             it = this->Levels[this->Level].Tiles.find(std::make_pair(playerCenterX, playerCenterY));
@@ -926,8 +963,15 @@ void Game::Update(float dt)
                 auto obj = it->second;
                 if (CheckCollision(Player->Position, Player->Size, obj->Position, obj->Size))
                 {
+                    if (obj->getType() == TileCode::CIRCLE && !obj->IsInteracted())
+                    {
+                        Player->CanJump(true);
+                        obj->setInteracted(true);
+                    }
+
                     if (obj->IsSolid() || obj->IsDangerous())
                     {
+                        this->Levels[this->Level].Reset();
                         Player->Reset();
                         Camera->SetPosition(glm::vec3(0.0f, (this->WindowHeight - Player->getPosition().y) * 7.4f, 0.0f));
                     }
@@ -939,17 +983,24 @@ void Game::Update(float dt)
             if (it != this->Levels[this->Level].Tiles.end())
             {
                 auto obj = it->second;
-                if (CheckCollision(Player->Position, Player->Size, obj->Position, obj->Size))
+                if (CheckCollision(Player->Position + glm::vec2(0.0f, 1.0f), Player->Size + glm::vec2(0.0f, -1.0f), obj->Position, obj->Size)) // Add/Minus one is to get rid of odd case
                 {
+                    if (obj->getType() == TileCode::CIRCLE && !obj->IsInteracted())
+                    {
+                        Player->CanJump(true);
+                        obj->setInteracted(true);
+                    }
+
                     if (obj->IsSolid() || obj->IsDangerous())
                     {
+                        this->Levels[this->Level].Reset();
                         Player->Reset();
                         Camera->SetPosition(glm::vec3(0.0f, (this->WindowHeight - Player->getPosition().y) * 7.4f, 0.0f));
                     }
                 }
             }
 
-            // Right - Some limitation by doing only right collision but here we go (simplicité)
+            // Right
             it = this->Levels[this->Level].Tiles.find(std::make_pair(playerCenterX + 1, playerCenterY));
             if (it != this->Levels[this->Level].Tiles.end())
             {
@@ -957,10 +1008,32 @@ void Game::Update(float dt)
 
                 if (CheckCollision(Player->Position, Player->Size, obj->Position, obj->Size))
                 {
+                    if (obj->getType() == TileCode::CIRCLE && !obj->IsInteracted())
+                    {
+                        Player->CanJump(true);
+                        obj->setInteracted(true);
+                    }
+
                     if (obj->IsSolid() || obj->IsDangerous())
                     {
+                        this->Levels[this->Level].Reset();
                         Player->Reset();
                         Camera->SetPosition(glm::vec3(0.0f, (this->WindowHeight - Player->getPosition().y) * 7.4f, 0.0f));
+                    }
+                }
+            }
+
+            // Right Bottom
+            it = this->Levels[this->Level].Tiles.find(std::make_pair(playerCenterX + 1, playerCenterY + 1));
+            if (it != this->Levels[this->Level].Tiles.end())
+            {
+                auto obj = it->second;
+                if (CheckCollision(Player->Position, Player->Size, obj->Position, obj->Size))
+                {
+                    if (obj->getType() == TileCode::CIRCLE && !obj->IsInteracted())
+                    {
+                        Player->CanJump(true);
+                        obj->setInteracted(true);
                     }
                 }
             }
@@ -971,12 +1044,35 @@ void Game::Update(float dt)
             {
                 auto obj = it->second;
 
-                if (CheckCollision(Player->Position, Player->Size, obj->Position, obj->Size))
+                if (CheckCollision(Player->Position + glm::vec2(0.0f, 1.0f), Player->Size + glm::vec2(0.0f, -1.0f), obj->Position, obj->Size))
                 {
+                    if (obj->getType() == TileCode::CIRCLE && !obj->IsInteracted())
+                    {
+                        Player->CanJump(true);
+                        obj->setInteracted(true);
+                    }
+
                     if (obj->IsSolid() || obj->IsDangerous())
                     {
+                        this->Levels[this->Level].Reset();
                         Player->Reset();
                         Camera->SetPosition(glm::vec3(0.0f, (this->WindowHeight - Player->getPosition().y) * 7.4f, 0.0f));
+                    }
+                }
+            }
+
+            // Left - to give some space for the player to double jump
+            it = this->Levels[this->Level].Tiles.find(std::make_pair(playerCenterX - 1, playerCenterY));
+            if (it != this->Levels[this->Level].Tiles.end())
+            {
+                auto obj = it->second;
+
+                if (CheckCollision(Player->Position, Player->Size, obj->Position, obj->Size))
+                {
+                    if (obj->getType() == TileCode::CIRCLE && !obj->IsInteracted())
+                    {
+                        Player->CanJump(true);
+                        obj->setInteracted(true);
                     }
                 }
             }
@@ -1141,8 +1237,8 @@ bool Game::CheckCollision(glm::vec2 posBoxA, glm::vec2 sizeBoxA, glm::vec2 posBo
     float bMinY = posBoxB.y;
     float bMaxY = posBoxB.y + sizeBoxB.y;
 
-    bool collisionX = aMinX < bMaxX && aMaxX > bMinX;
-    bool collisionY = aMinY < bMaxY && aMaxY > bMinY;
+    bool collisionX = aMinX <= bMaxX && aMaxX >= bMinX;
+    bool collisionY = aMinY <= bMaxY && aMaxY >= bMinY;
 
     return (collisionX && collisionY);
 }

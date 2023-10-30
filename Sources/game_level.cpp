@@ -51,6 +51,15 @@ void GameLevel::Delete()
     std::remove(this->Filepath.c_str());
 }
 
+void GameLevel::Reset()
+{
+    this->Pause = false;
+    for (auto &tile : this->Tiles)
+    {
+        tile.second->Reset();
+    }
+}
+
 void GameLevel::Load(char *file, unsigned int levelWidth, unsigned int levelHeight)
 {
     this->Tiles.clear();
