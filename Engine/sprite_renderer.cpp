@@ -33,12 +33,18 @@ void SpriteRenderer::DrawSprite(OrthographicCamera &camera, Texture2D &texture, 
     // render textured quad
     this->shader.SetVector3f("spriteColor", color);
 
+    if (this->Glow)
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+
     glActiveTexture(GL_TEXTURE0);
     texture.Bind();
 
     glBindVertexArray(this->quadVAO);
     glDrawArrays(GL_TRIANGLES, 0, 6);
     glBindVertexArray(0);
+
+    if (this->Glow)
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 }
 
 void SpriteRenderer::initRenderData()

@@ -23,8 +23,12 @@ private:
     // Render state
     Shader shader;
     unsigned int quadVAO;
+    bool Glow{false};
     // Initializes and configures the quad's buffer and vertex attributes
     void initRenderData();
+
+public:
+    void setGlow(bool glow) { this->Glow = glow; }
 };
 
 #endif

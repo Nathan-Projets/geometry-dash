@@ -32,10 +32,10 @@ const glm::vec3 hoverColor(1.0f, 0.922f, 0.631f);
 const glm::vec3 blueColor(0.0f, 0.784f, 1.0f);
 const glm::vec3 orangeColor(1.0f, 0.725f, 0.0f);
 
-const glm::vec3 cameraPositionGame(0.0f, 2.0f * SPRITE_HEIGHT, 0.0f);
+const glm::vec3 cameraPositionGame(-3.0f * (int)SPRITE_WIDTH, 2.0f * SPRITE_HEIGHT, 0.0f);
 const glm::vec3 cameraPositionMenu(0.0f);
 
-Game::Game(unsigned int width, unsigned int height) : WindowWidth(width), WindowHeight(height), State(GAME_MENU), FramesPerSecond(std::string("")), Keys(), Mouse(glm::vec2(0.0f)), MouseClick(glm::bvec2(false)), MouseClickProcessed(glm::bvec2(false)), CloseWindow(false), MouseHover(false)
+Game::Game(unsigned int width, unsigned int height) : WindowWidth(width), WindowHeight(height), State(GAME_MENU), FramesPerSecond(std::string("")), Keys(), Mouse(glm::vec2(0.0f)), LastPosMouse(glm::vec2(0.0f)), MouseClick(glm::bvec3(false)), MouseClickProcessed(glm::bvec3(false)), CloseWindow(false), MouseHover(false)
 {
 }
 
@@ -79,6 +79,7 @@ void Game::Init()
 
     ResourceManager::LoadTexture("Resources/Textures/menu_bg_hd.png", true, "background");
     ResourceManager::LoadTexture("Resources/Textures/ground.png", true, "ground");
+    ResourceManager::LoadTexture("Resources/Textures/Floor-Glow.png", true, "groundglow");
 
     ResourceManager::LoadTexture("Resources/Textures/Sprite-spike-top.png", true, "spike");
     ResourceManager::LoadTexture("Resources/Textures/Sprite-little-spike.png", true, "littlespike");
@@ -111,6 +112,8 @@ void Game::Init()
     ResourceManager::LoadTexture("Resources/Textures/New-Level-Button.png", true, "new");
     ResourceManager::LoadTexture("Resources/Textures/Edit-Button.png", true, "edit");
     ResourceManager::LoadTexture("Resources/Textures/Delete-Button.png", true, "delete");
+
+    ResourceManager::LoadTexture("Resources/Textures/Dashed-Line.png", true, "line");
 
     /**************************
      ******** Renderers *******
@@ -225,7 +228,7 @@ void Game::Init()
         {
             this->Levels[this->Level].Reset();
             Player->Reset();
-            Camera->SetPosition(glm::vec3(0.0f, (this->WindowHeight - Player->getPosition().y) * 7.4f, 0.0f));
+            Camera->SetPosition(glm::vec3(-6.0f * (int)SPRITE_WIDTH, (this->WindowHeight - Player->getPosition().y) * 7.4f, 0.0f));
         });
 
     canvasPauseInterface->AddElement(retryButton);
@@ -284,7 +287,7 @@ void Game::Init()
      **************************/
 
     glm::vec2 size(SPRITE_WIDTH, SPRITE_HEIGHT);
-    glm::vec2 pos(SPRITE_WIDTH * 1, SPRITE_HEIGHT * (SPRITE_PER_HEIGHT - 1));
+    glm::vec2 pos((int)SPRITE_WIDTH * -1.0f, SPRITE_HEIGHT * (SPRITE_PER_HEIGHT - 1));
     Player = new GamePlayer(pos, size, glm::vec2(SPRITE_WIDTH * 7, 0.0f), ResourceManager::GetTexture("cube1"));
     Player->Color = orangeColor;
     Player->SecondPart = ResourceManager::GetTexture("cube1.2");
@@ -456,7 +459,7 @@ void Game::Init()
                 this->Level = i;
                 this->Levels[this->Level].Reset();
                 Player->Reset();
-                Camera->SetPosition(glm::vec3(0.0f, (this->WindowHeight - Player->getPosition().y) * 7.4f, 0.0f));
+                Camera->SetPosition(glm::vec3(-6.0f * (int)SPRITE_WIDTH, (this->WindowHeight - Player->getPosition().y) * 7.4f, 0.0f));
                 Camera->SetZoom(glm::vec2(0.55f));
                 deltaVerticalAxis = glm::vec2(0.0f);
                 this->State = GameState::GAME_ACTIVE;
@@ -831,27 +834,18 @@ void Game::ProcessInput(float dt)
             int mouseX = static_cast<int>((this->Mouse[0] + Camera->GetPosition().x) / SPRITE_WIDTH); // cast unnecessary but here we go
             int mouseY = static_cast<int>((this->Mouse[1] + Camera->GetPosition().y) / SPRITE_HEIGHT);
 
-            auto it = this->Levels[this->Level].Tiles.find(std::make_pair(mouseX, mouseY));
-            if (it != this->Levels[this->Level].Tiles.end())
-            {
-                auto obj = it->second;
-                obj->setType(TileCode::FLOOR);
-            }
-            else
-            {
-                glm::vec2 pos(mouseX * SPRITE_WIDTH, mouseY * SPRITE_HEIGHT);
-                glm::vec2 size(SPRITE_WIDTH, SPRITE_HEIGHT);
-                glm::vec3 color(1.0f);
+            glm::vec2 pos(mouseX * SPRITE_WIDTH, mouseY * SPRITE_HEIGHT);
+            glm::vec2 size(SPRITE_WIDTH, SPRITE_HEIGHT);
+            glm::vec3 color(1.0f);
 
-                auto tile = TILESET.at((TileCode)ActiveSlot);
+            auto tile = TILESET.at((TileCode)ActiveSlot);
 
-                std::shared_ptr<GameObstacle> gameObj = std::make_shared<GameObstacle>(pos, size, glm::vec2(0.0f), ResourceManager::GetTexture(tile.TextureID), (TileCode)ActiveSlot);
-                gameObj->Color = color;
-                gameObj->setSolid(tile.Solid);
-                gameObj->setDangerous(tile.Dangerous);
+            std::shared_ptr<GameObstacle> gameObj = std::make_shared<GameObstacle>(pos, size, glm::vec2(0.0f), ResourceManager::GetTexture(tile.TextureID), (TileCode)ActiveSlot);
+            gameObj->Color = color;
+            gameObj->setSolid(tile.Solid);
+            gameObj->setDangerous(tile.Dangerous);
 
-                this->Levels[this->Level].Tiles[std::make_pair(mouseX, mouseY)] = gameObj;
-            }
+            this->Levels[this->Level].Tiles[std::make_pair(mouseX, mouseY)] = gameObj;
 
             this->MouseClickProcessed[0] = true;
         }
@@ -869,6 +863,16 @@ void Game::ProcessInput(float dt)
 
             this->MouseClickProcessed[1] = true;
         }
+
+        if (this->MouseClick[2])
+        {
+            glm::vec3 dir(this->LastPosMouse.x - this->Mouse.x, 0.0f, 0.0f);
+            Camera->SetPosition(Camera->GetPosition() + dir);
+
+            this->MouseClickProcessed[2] = true;
+        }
+
+        this->LastPosMouse = this->Mouse;
     }
 }
 
@@ -896,7 +900,7 @@ void Game::Update(float dt)
                 {
                     this->Levels[this->Level].Reset();
                     Player->Reset();
-                    Camera->SetPosition(glm::vec3(0.0f, (this->WindowHeight - Player->getPosition().y) * 7.4f, 0.0f));
+                    Camera->SetPosition(glm::vec3(-6.0f * (int)SPRITE_WIDTH, (this->WindowHeight - Player->getPosition().y) * 7.4f, 0.0f));
                     Particles->ChangeState(Animation::TRAIL);
                 }
 
@@ -1169,6 +1173,12 @@ void Game::Render()
         }
 
         this->Levels[this->Level].Draw(*Renderer, *Camera);
+
+        Renderer->setGlow(true);
+        glm::vec2 size(783.0f * 0.6f, 2.0f * 0.6f);
+        Renderer->DrawSprite(*Camera, ResourceManager::GetTexture("groundglow"), glm::vec2(Camera->GetPosition().x + 50.0f, SPRITE_HEIGHT * SPRITE_PER_HEIGHT - size.y), size);
+        Renderer->setGlow(false);
+
         Particles->Draw(*Camera);
         Player->Draw(*Renderer, *Camera);
         uiRenderer->Render(std::string("Debug"), *UICamera);
@@ -1196,6 +1206,8 @@ void Game::Render()
         {
             Renderer->DrawSprite(*Camera, ResourceManager::GetTexture("background"), glm::vec2(i * sizeB.x, posB.y), sizeB, 0.0f, primaryBackgroundColor);
         }
+
+        Renderer->DrawSprite(*Camera, ResourceManager::GetTexture("line"), glm::vec2(0.0f), glm::vec2(5.0f, this->WindowHeight));
 
         this->Levels[this->Level].Draw(*Renderer, *Camera);
 

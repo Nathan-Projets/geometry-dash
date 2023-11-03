@@ -140,7 +140,7 @@ void GameLevel::AddGroundTiles(int levelWidth, int levelHeight)
 
     float y = SPRITE_HEIGHT * SPRITE_PER_HEIGHT;
 
-    for (int i = 0; i < numberTiles + 1; i++)
+    for (float i = -6.0f ; i < numberTiles + 1; i += 1.0f)
     {
         GameObstacle obj(glm::vec2(i * SPRITE_WIDTH, y), glm::vec2(SPRITE_WIDTH, SPRITE_HEIGHT), glm::vec2(0.0f), ResourceManager::GetTexture("ground"), TileCode::FLOOR);
         obj.setSolid(true);
@@ -166,8 +166,8 @@ void GameLevel::Draw(SpriteRenderer &renderer, OrthographicCamera &camera)
         numberTiles = SPRITE_PER_WIDTH;
     }
 
-    for (int i = 0; i < numberTiles + 1; i += 3)
+    for (float i = -6.0f; i <= numberTiles + 1; i += 3.0f)
     {
-        renderer.DrawSprite(camera, ResourceManager::GetTexture("ground"), glm::vec2(i * SPRITE_WIDTH, SPRITE_HEIGHT * SPRITE_PER_HEIGHT), glm::vec2(SPRITE_WIDTH * 3, SPRITE_HEIGHT * 3));
+        renderer.DrawSprite(camera, ResourceManager::GetTexture("ground"), glm::vec2(i * SPRITE_WIDTH, SPRITE_HEIGHT * SPRITE_PER_HEIGHT), glm::vec2(SPRITE_WIDTH * 3, SPRITE_HEIGHT * 3), 0.0f, glm::vec3(0.0f, 0.49f, 1.0f));
     }
 }

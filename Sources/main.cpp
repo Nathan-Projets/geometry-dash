@@ -164,6 +164,16 @@ void mouse_callback(GLFWwindow *window, double xpos, double ypos)
 
 void mouse_button_callback(GLFWwindow *window, int button, int action, int mods)
 {
+    if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS)
+    {
+        game.MouseClick[0] = true;
+    }
+    else if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_RELEASE)
+    {
+        game.MouseClick[0] = false;
+    }
+    game.MouseClickProcessed[0] = false;
+
     if (button == GLFW_MOUSE_BUTTON_RIGHT && action == GLFW_PRESS)
     {
         game.MouseClick[1] = true;
@@ -174,15 +184,15 @@ void mouse_button_callback(GLFWwindow *window, int button, int action, int mods)
     }
     game.MouseClickProcessed[1] = false;
 
-    if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS)
+    if (button == GLFW_MOUSE_BUTTON_MIDDLE && action == GLFW_PRESS)
     {
-        game.MouseClick[0] = true;
+        game.MouseClick[2] = true;
     }
-    else if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_RELEASE)
+    else if (button == GLFW_MOUSE_BUTTON_MIDDLE && action == GLFW_RELEASE)
     {
-        game.MouseClick[0] = false;
+        game.MouseClick[2] = false;
     }
-    game.MouseClickProcessed[0] = false;
+    game.MouseClickProcessed[2] = false;
 }
 
 unsigned char *loadImage(const char *file, bool alpha)
