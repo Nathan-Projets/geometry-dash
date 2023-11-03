@@ -15,12 +15,20 @@ public:
     GamePlayer();
     GamePlayer(glm::vec2 pos, glm::vec2 size, glm::vec2 velocity, Texture2D sprite);
 
+    void Update(float dt);
+
     glm::vec2 Move(float dt);
     void Jump();
     void ApplyForce(glm::vec2 force);
 
     void Reset();
     void Reset(glm::vec2 position, glm::vec2 velocity);
+
+    void Die() { this->Death = true; this->DeathTimer = 0.5f; this->DeathProcessed = false; }
+    float getDeathTimer() const { return this->DeathTimer; }
+    bool IsDead() const { return this->Death; }
+    bool IsDeathProcessed () const { return this->DeathProcessed; }
+    void setDeathProcessed (bool processed) { this->DeathProcessed = processed; }
 
     glm::vec2 getPosition() const { return this->Position; }
 
@@ -53,6 +61,9 @@ private:
     float JumpForce;
     bool Jumping, CanDoubleJump;
     glm::vec2 Gravity;
+
+    bool Death{false}, DeathProcessed{false};
+    float DeathTimer{0.0f};
 
 public:
     Texture2D Outline, SecondPart;

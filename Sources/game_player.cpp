@@ -19,6 +19,21 @@ GamePlayer::GamePlayer(glm::vec2 pos, glm::vec2 size, glm::vec2 velocity, Textur
     this->OutlineColor = this->Color;
 }
 
+void GamePlayer::Update(float dt)
+{
+    if (!this->Death)
+    {
+        this->Move(dt);
+    }
+    else
+    {
+        if (this->DeathTimer > 0.0f)
+        {
+            this->DeathTimer -= dt;
+        }
+    }
+}
+
 glm::vec2 GamePlayer::Move(float dt)
 {
     if (this->Jumping)
@@ -90,6 +105,9 @@ void GamePlayer::Reset()
     this->Position = this->InitialPosition;
     this->Velocity = this->InitialVelocity;
     this->Rotation = 0.0f;
+    this->Death = false;
+    this->DeathProcessed = false;
+    this->DeathTimer = 0.0f;
 }
 
 void GamePlayer::Reset(glm::vec2 position, glm::vec2 velocity)
@@ -97,19 +115,25 @@ void GamePlayer::Reset(glm::vec2 position, glm::vec2 velocity)
     this->Position = position;
     this->Velocity = velocity;
     this->Rotation = 0.0f;
+    this->Death = false;
+    this->DeathProcessed = false;
+    this->DeathTimer = 0.0f;
 }
 
 void GamePlayer::Draw(SpriteRenderer &renderer, OrthographicCamera &camera)
 {
-    renderer.DrawSprite(camera, this->Sprite, this->Position, this->Size, this->Rotation, this->Color);
-
-    if (this->SecondPart.Width > 0) // Check existence
+    if (!this->Death)
     {
-        renderer.DrawSprite(camera, this->SecondPart, this->Position, this->Size, this->Rotation, this->SecondColor);
-    }
+        renderer.DrawSprite(camera, this->Sprite, this->Position, this->Size, this->Rotation, this->Color);
 
-    if (this->Outline.Width > 0) // Check existence
-    {
-        renderer.DrawSprite(camera, this->Outline, this->Position, this->Size, this->Rotation, this->OutlineColor);
+        if (this->SecondPart.Width > 0) // Check existence
+        {
+            renderer.DrawSprite(camera, this->SecondPart, this->Position, this->Size, this->Rotation, this->SecondColor);
+        }
+
+        if (this->Outline.Width > 0) // Check existence
+        {
+            renderer.DrawSprite(camera, this->Outline, this->Position, this->Size, this->Rotation, this->OutlineColor);
+        }
     }
 }

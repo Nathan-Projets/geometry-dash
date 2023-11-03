@@ -1,3 +1,8 @@
+#ifndef _USE_MATH_DEFINES
+#define _USE_MATH_DEFINES
+#include <math.h>
+#endif
+
 #ifndef PARTICLE_GENERATOR_H
 #define PARTICLE_GENERATOR_H
 
@@ -10,6 +15,13 @@
 #include "texture.hpp"
 #include "game_object.hpp"
 #include "orthographic_camera.hpp"
+
+enum Animation
+{
+    NO,
+    TRAIL,
+    DEATH
+};
 
 struct Particle
 {
@@ -28,16 +40,36 @@ public:
     ParticleGenerator(Shader shader, unsigned int amount);
     // update all particles
     void Update(float dt, GameObject &object, unsigned int newParticles, glm::vec2 offset = glm::vec2(0.0f, 0.0f));
+    void ChangeState(Animation animation)
+    {
+        if (this->State != animation)
+        {
+            this->State = animation;
+        }
+    }
     // render all particles
     void Draw(OrthographicCamera &camera);
     void Reset();
     void Start() { this->Generate = true; }
-    void Stop() { this->Generate = false; this->Reset(); }
+    void Start(Animation state)
+    {
+        this->Generate = true;
+        if (this->State != state)
+        {
+            this->State = state;
+        }
+    }
+    void Stop()
+    {
+        this->Generate = false;
+        this->Reset();
+    }
 
 private:
     // state
     std::vector<Particle> particles;
     unsigned int amount;
+    Animation State{Animation::NO};
     // render state
     Shader shader;
     Texture2D texture;
@@ -49,6 +81,7 @@ private:
     unsigned int firstUnusedParticle();
     // respawns particle
     void respawnParticle(Particle &particle, GameObject &object, glm::vec2 offset = glm::vec2(0.0f, 0.0f));
+    void respawnParticleDeath(Particle &particle, GameObject &object);
 };
 
 #endif

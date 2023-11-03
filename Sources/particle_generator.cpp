@@ -18,11 +18,30 @@ void ParticleGenerator::Update(float dt, GameObject &object, unsigned int newPar
 {
     if (this->Generate)
     {
-        // add new particles
-        for (unsigned int i = 0; i < newParticles; ++i)
+        if (this->State == Animation::DEATH)
         {
-            int unusedParticle = this->firstUnusedParticle();
-            this->respawnParticle(this->particles[unusedParticle], object, offset);
+            for (unsigned int i = 0; i < this->amount; ++i)
+            {
+                int unusedParticle = i;
+                if (i < 50)
+                {
+                    this->respawnParticleDeath(this->particles[unusedParticle], object);
+                }
+                else
+                {
+                    this->particles[unusedParticle].Life = 0.0f;
+                }
+            }
+
+            this->State = Animation::NO;
+        }
+        else if (this->State == Animation::TRAIL)
+        {
+            for (unsigned int i = 0; i < newParticles; ++i)
+            {
+                int unusedParticle = this->firstUnusedParticle();
+                this->respawnParticle(this->particles[unusedParticle], object, offset);
+            }
         }
     }
     // update all particles
@@ -69,8 +88,10 @@ void ParticleGenerator::Reset()
 {
     for (Particle particle : this->particles)
     {
-        particle.Life = 0.25f;
+        particle.Life = 0.0f;
     }
+
+    this->State = Animation::NO;
 }
 
 void ParticleGenerator::init()
@@ -140,4 +161,22 @@ void ParticleGenerator::respawnParticle(Particle &particle, GameObject &object, 
     particle.Color = glm::vec4(0.2f, rColor, 0.92f, 1.0f);
     particle.Life = 1.5f;
     particle.Velocity = object.Velocity * 0.1f;
+}
+
+void ParticleGenerator::respawnParticleDeath(Particle &particle, GameObject &object)
+{
+    float random = ((rand() % 100) - 50) / 20.0f;     // between -5 and 5
+    float rColor = 0.19f + ((rand() % 100) / 255.0f); // 150 - 50
+    particle.Position = object.Position + object.Size / 2.0f;
+    random = (rand() % 100) / 100.0f; // between 0 and 1
+    particle.Size = glm::vec2(object.Size / 3.0f * random);
+    particle.Color = glm::vec4(0.2f, rColor, 0.92f, 1.0f);
+    particle.Life = 0.50f;
+
+    glm::vec2 dir(0.0f, 0.0f);
+    glm::vec2 radius(object.Size / 2.0f);
+    random = (rand() % 100) * 3.6f; // between 0 and 360
+    dir.x = radius.x * std::sin(M_PI * 2 * random / 360);
+    dir.y = radius.y * std::cos(M_PI * 2 * random / 360);
+    particle.Velocity = dir + dir * (25.0f * (rand() % 100) / 100.0f);
 }
