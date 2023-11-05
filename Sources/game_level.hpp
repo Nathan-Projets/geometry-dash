@@ -37,6 +37,7 @@ public:
     glm::vec2 Max;
     std::string Filepath;
     int LastSave;
+    std::shared_ptr<GameObstacle> EndLevel;
 
     GameLevel();
     ~GameLevel();
@@ -45,6 +46,7 @@ public:
     void Save(unsigned int levelWidth, unsigned int levelHeight);
     void Delete();
     void Reset();
+    std::shared_ptr<GameObstacle> GetEndLevel() const { return this->EndLevel; }
 
     // render level
     void Draw(SpriteRenderer &renderer, OrthographicCamera &camera);

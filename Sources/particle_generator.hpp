@@ -3,8 +3,8 @@
 #include <math.h>
 #endif
 
-#ifndef PARTICLE_GENERATOR_H
-#define PARTICLE_GENERATOR_H
+#ifndef PARTICLE_GENERATOR_HPP
+#define PARTICLE_GENERATOR_HPP
 
 #include <vector>
 
@@ -23,6 +23,8 @@ enum Animation
     DEATH
 };
 
+#ifndef PARTICLE
+#define PARTICLE
 struct Particle
 {
     glm::vec2 Position, Velocity, Size;
@@ -31,6 +33,7 @@ struct Particle
 
     Particle() : Position(0.0f), Velocity(0.0f), Size(0.0f), Color(1.0f), Life(0.0f) {}
 };
+#endif
 
 class ParticleGenerator
 {

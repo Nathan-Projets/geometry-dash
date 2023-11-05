@@ -1,14 +1,25 @@
 #include "game.hpp"
 
+/**
+ * I would like to erase everything and do it all again because of the spaghetti code but I think I will move on to another game.
+ * It was really fun to do, because I could focus solely on how to do things my way (it is an existing game so everything is already designed and implemented).
+ * Apart from the resources took from the actual game, I didn't use any guide, so I truly feel like I improved! I want to implement lots of new things with different 
+ * algorithms like SAT collision which I think would be nice for the triangle collision but I'll let this game in this state and try to apply everything to a new game.
+ * Excuse me if you find better way to do it as I am only learning the way of game developement and enjoy :)
+ */
+
 UIRenderer *uiRenderer;
 SpriteRenderer *Renderer;
 TextRenderer *TxtRenderer;
 ParticleGenerator *Particles;
+ParticleGeneratorWinArea *ParticlesWinArea;
 ISoundEngine *SoundEngine = createIrrKlangDevice();
 
 OrthographicCamera *Camera;
 OrthographicCamera *UICamera;
 GamePlayer *Player;
+
+std::vector<std::string> LevelMusics;
 
 std::vector<Slot *> Slots;
 int ActiveSlot = 0;
@@ -46,6 +57,7 @@ Game::~Game()
     delete UICamera;
     delete Renderer;
     delete Particles;
+    delete ParticlesWinArea;
     delete uiRenderer;
     delete TxtRenderer;
     SoundEngine->drop();
@@ -116,6 +128,12 @@ void Game::Init()
     ResourceManager::LoadTexture("Resources/Textures/Dashed-Line.png", true, "line");
 
     /**************************
+     ****** SoundEngine *******
+     **************************/
+
+    SoundEngine->setSoundVolume(0.15f);
+
+    /**************************
      ******** Renderers *******
      **************************/
 
@@ -127,6 +145,7 @@ void Game::Init()
     uiRenderer = new UIRenderer();
 
     Particles = new ParticleGenerator(ResourceManager::GetShader("particle"), 120);
+    ParticlesWinArea = new ParticleGeneratorWinArea(ResourceManager::GetShader("particle"), 520);
 
     /**************************
      ********* UI MENU ********
@@ -196,6 +215,7 @@ void Game::Init()
     pauseButton->AddHandlerClick(
         [this]()
         {
+            SoundEngine->setAllSoundsPaused(true);
             this->Levels[this->Level].Pause = true;
         });
 
@@ -213,6 +233,7 @@ void Game::Init()
     resumeButton->AddHandlerClick(
         [this]()
         {
+            SoundEngine->setAllSoundsPaused(false);
             this->Levels[this->Level].Pause = false;
         });
 
@@ -226,6 +247,8 @@ void Game::Init()
     retryButton->AddHandlerClick(
         [this]()
         {
+            SoundEngine->stopAllSounds();
+            SoundEngine->play2D(LevelMusics[this->Level % (LevelMusics.size() + 1)].data(), false);
             this->Levels[this->Level].Reset();
             Player->Reset();
             Camera->SetPosition(glm::vec3(-6.0f * (int)SPRITE_WIDTH, (this->WindowHeight - Player->getPosition().y) * 7.4f, 0.0f));
@@ -242,6 +265,8 @@ void Game::Init()
         [this]()
         {
             Camera->SetZoom(glm::vec2(1.0f));
+            SoundEngine->stopAllSounds();
+            SoundEngine->play2D("Resources/Audio/quit.ogg", false);
             this->State = GameState::GAME_MENU_LEVEL;
         });
 
@@ -281,6 +306,15 @@ void Game::Init()
     }
 
     this->Level = 0;
+
+    /**
+     * LevelMusics
+     */
+
+    for (const auto &entry : std::filesystem::directory_iterator("Resources/Audio/Levels/"))
+    {
+        LevelMusics.push_back(entry.path().string());
+    }
 
     /**************************
      ********* Player *********
@@ -379,9 +413,11 @@ void Game::Init()
                     this->Level = i;
                     this->Levels[this->Level].Reset();
                     Player->Reset();
-                    Camera->SetPosition(glm::vec3(0.0f, (this->WindowHeight - Player->getPosition().y) * 7.4f, 0.0f));
+                    Camera->SetPosition(glm::vec3(-6.0f * (int)SPRITE_WIDTH, (this->WindowHeight - Player->getPosition().y) * 7.4f, 0.0f));
                     Camera->SetZoom(glm::vec2(0.55f));
                     deltaVerticalAxis = glm::vec2(0.0f);
+                    // SoundEngine->play2D("Resources/Audio/play.ogg", false);
+                    SoundEngine->play2D(LevelMusics[i % (LevelMusics.size() - 1)].data(), false);
                     this->State = GameState::GAME_ACTIVE;
                 });
 
@@ -462,6 +498,8 @@ void Game::Init()
                 Camera->SetPosition(glm::vec3(-6.0f * (int)SPRITE_WIDTH, (this->WindowHeight - Player->getPosition().y) * 7.4f, 0.0f));
                 Camera->SetZoom(glm::vec2(0.55f));
                 deltaVerticalAxis = glm::vec2(0.0f);
+                SoundEngine->play2D("Resources/Audio/play.ogg", false);
+                SoundEngine->play2D(LevelMusics[i % (LevelMusics.size() - 1)].data(), false);
                 this->State = GameState::GAME_ACTIVE;
             });
 
@@ -894,12 +932,15 @@ void Game::Update(float dt)
                     Particles->ChangeState(Animation::DEATH);
                     Particles->Start();
                     Player->setDeathProcessed(true);
+                    SoundEngine->play2D("Resources/Audio/explode.ogg", false);
                 }
 
                 if (Player->getDeathTimer() <= 0.0f)
                 {
                     this->Levels[this->Level].Reset();
                     Player->Reset();
+                    SoundEngine->stopAllSounds();
+                    SoundEngine->play2D(LevelMusics[this->Level % (LevelMusics.size() + 1)].data(), false);
                     Camera->SetPosition(glm::vec3(-6.0f * (int)SPRITE_WIDTH, (this->WindowHeight - Player->getPosition().y) * 7.4f, 0.0f));
                     Particles->ChangeState(Animation::TRAIL);
                 }
@@ -923,7 +964,7 @@ void Game::Update(float dt)
                 glm::vec3 newPositionCamera = glm::vec3(Camera->GetPosition().x + deltaPosition.x, Camera->GetPosition().y + deltaPosition.y, Camera->GetPosition().z);
                 newPositionCamera.y = glm::mix(Camera->GetPosition().y, newPositionCamera.y, 0.3f);
 
-                float sizeLevel = (this->Levels[this->Level].Max.x + 1) * SPRITE_WIDTH;
+                float sizeLevel = this->Levels[this->Level].GetEndLevel()->Position.x;
                 if (newPositionCamera.x + this->WindowWidth * 0.55f < sizeLevel)
                     Camera->SetPosition(newPositionCamera);
                 else
@@ -1117,9 +1158,12 @@ void Game::Update(float dt)
                 }
                 else
                 {
+                    SoundEngine->play2D("Resources/Audio/win.ogg", false);
                     this->State = GAME_WON;
                 }
             }
+
+            ParticlesWinArea->Update(dt, *this->Levels[this->Level].GetEndLevel(), 2, glm::vec2(0.0f));
         }
     }
     else if (this->State == GAME_MENU_LEVEL)
@@ -1128,6 +1172,7 @@ void Game::Update(float dt)
     }
     else if (this->State == GAME_EDITOR)
     {
+        // ParticlesWinArea->Update(dt, *this->Levels[this->Level].GetEndLevel(), 2, glm::vec2(0.0f));
         if (LastSlot != ActiveSlot)
         {
             for (auto slot : Slots)
@@ -1164,7 +1209,7 @@ void Game::Render()
         glm::vec2 sizeB(this->WindowWidth, this->WindowWidth);
         glm::vec2 posB(0.0f, ((this->WindowWidth - this->WindowHeight) * -1.0f) / 2.0f);
 
-        float sizeLevel = (this->Levels[this->Level].Max.x + 1) * (SCREEN_WIDTH / SPRITE_PER_WIDTH);
+        float sizeLevel = this->Levels[this->Level].GetEndLevel()->Position.x;
         int numberBG = ceil(sizeLevel / sizeB.x);
 
         for (int i = -1; i < numberBG; i++)
@@ -1180,6 +1225,7 @@ void Game::Render()
         Renderer->setGlow(false);
 
         Particles->Draw(*Camera);
+        ParticlesWinArea->Draw(*Camera);
         Player->Draw(*Renderer, *Camera);
         uiRenderer->Render(std::string("Debug"), *UICamera);
 
@@ -1199,7 +1245,7 @@ void Game::Render()
         glm::vec2 sizeB(this->WindowWidth, this->WindowWidth);
         glm::vec2 posB(0.0f, ((this->WindowWidth - this->WindowHeight) * -1.0f) / 2.0f);
 
-        float sizeLevel = (this->Levels[this->Level].Max.x + 1) * (SCREEN_WIDTH / SPRITE_PER_WIDTH);
+        float sizeLevel = this->Levels[this->Level].GetEndLevel()->Position.x;
         int numberBG = ceil(sizeLevel / sizeB.x);
 
         for (int i = -1; i < numberBG; i++)
@@ -1212,6 +1258,8 @@ void Game::Render()
         this->Levels[this->Level].Draw(*Renderer, *Camera);
 
         uiRenderer->Render(std::string("Editor"), *UICamera);
+
+        // ParticlesWinArea->Draw(*Camera);
 
         for (auto slot : Slots)
         {

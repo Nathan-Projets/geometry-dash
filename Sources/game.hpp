@@ -12,6 +12,7 @@
 #include "irrKlang.h"
 using namespace irrklang;
 
+#include "particle_generator_win_area.hpp"
 #include "orthographic_camera.hpp"
 #include "particle_generator.hpp"
 #include "resource_manager.hpp"

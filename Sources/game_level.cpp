@@ -1,6 +1,6 @@
 #include "game_level.hpp"
 
-GameLevel::GameLevel() : Win(false), Pause(false), Max(glm::vec2(0.0f)), Filepath(std::string("")), LastSave(0)
+GameLevel::GameLevel() : Win(false), Pause(false), Max(glm::vec2(0.0f)), Filepath(std::string("")), LastSave(0), EndLevel(0)
 {
 }
 
@@ -140,7 +140,7 @@ void GameLevel::AddGroundTiles(int levelWidth, int levelHeight)
 
     float y = SPRITE_HEIGHT * SPRITE_PER_HEIGHT;
 
-    for (float i = -6.0f ; i < numberTiles + 1; i += 1.0f)
+    for (float i = -6.0f; i <= numberTiles + 6; i += 1.0f)
     {
         GameObstacle obj(glm::vec2(i * SPRITE_WIDTH, y), glm::vec2(SPRITE_WIDTH, SPRITE_HEIGHT), glm::vec2(0.0f), ResourceManager::GetTexture("ground"), TileCode::FLOOR);
         obj.setSolid(true);
@@ -149,6 +149,12 @@ void GameLevel::AddGroundTiles(int levelWidth, int levelHeight)
         std::shared_ptr<GameObstacle> gameObj = std::make_shared<GameObstacle>(obj);
         this->Grounds[std::make_pair(i, SPRITE_PER_HEIGHT)] = gameObj;
     }
+
+    GameObstacle obj(glm::vec2((numberTiles + 6) * SPRITE_WIDTH, y / 2), glm::vec2(SPRITE_WIDTH, SPRITE_HEIGHT), glm::vec2(0.0f), ResourceManager::GetTexture("ground"), TileCode::FLOOR);
+    obj.setSolid(true);
+    obj.setVisible(false);
+    std::shared_ptr<GameObstacle> gameObj = std::make_shared<GameObstacle>(obj);
+    this->EndLevel = gameObj;
 }
 
 void GameLevel::Draw(SpriteRenderer &renderer, OrthographicCamera &camera)
@@ -166,8 +172,8 @@ void GameLevel::Draw(SpriteRenderer &renderer, OrthographicCamera &camera)
         numberTiles = SPRITE_PER_WIDTH;
     }
 
-    for (float i = -6.0f; i <= numberTiles + 1; i += 3.0f)
+    for (float i = -6.0f; i <= numberTiles + 6; i += 3.0f)
     {
-        renderer.DrawSprite(camera, ResourceManager::GetTexture("ground"), glm::vec2(i * SPRITE_WIDTH, SPRITE_HEIGHT * SPRITE_PER_HEIGHT), glm::vec2(SPRITE_WIDTH * 3, SPRITE_HEIGHT * 3), 0.0f, glm::vec3(0.0f, 0.49f, 1.0f));
+        renderer.DrawSprite(camera, ResourceManager::GetTexture("ground"), glm::vec2(i * SPRITE_WIDTH, SPRITE_HEIGHT * SPRITE_PER_HEIGHT), glm::vec2(SPRITE_WIDTH * 3, SPRITE_HEIGHT * 3), 0.0f, glm::vec3(0.0f, 0.41f, 0.84f));
     }
 }

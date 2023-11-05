@@ -9,6 +9,7 @@ add_executable(
     game_obstacle.cpp
     slot_inventory.cpp
     particle_generator.cpp
+    particle_generator_win_area.cpp
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE Engine UIEngine glfw glad glm stb freetype irrKlang rapidxml)
