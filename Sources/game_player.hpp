@@ -1,3 +1,8 @@
+#ifndef _USE_MATH_DEFINES
+#define _USE_MATH_DEFINES
+#include <math.h>
+#endif
+
 #ifndef GAME_PLAYER_HPP
 #define GAME_PLAYER_HPP
 
@@ -24,11 +29,18 @@ public:
     void Reset();
     void Reset(glm::vec2 position, glm::vec2 velocity);
 
-    void Die() { this->Death = true; this->DeathTimer = 0.5f; this->DeathProcessed = false; }
+    void Die()
+    {
+        this->Death = true;
+        this->DeathTimer = 0.5f;
+        this->DeathProcessed = false;
+    }
     float getDeathTimer() const { return this->DeathTimer; }
     bool IsDead() const { return this->Death; }
-    bool IsDeathProcessed () const { return this->DeathProcessed; }
-    void setDeathProcessed (bool processed) { this->DeathProcessed = processed; }
+    bool IsDeathProcessed() const { return this->DeathProcessed; }
+    void setDeathProcessed(bool processed) { this->DeathProcessed = processed; }
+
+    void setWin(bool win) { this->Win = win; }
 
     glm::vec2 getPosition() const { return this->Position; }
 
@@ -62,7 +74,7 @@ private:
     bool Jumping, CanDoubleJump;
     glm::vec2 Gravity;
 
-    bool Death{false}, DeathProcessed{false};
+    bool Death{false}, DeathProcessed{false}, Win{false};
     float DeathTimer{0.0f};
 
 public:

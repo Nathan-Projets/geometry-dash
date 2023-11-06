@@ -325,7 +325,7 @@ void Game::Init()
     /**************************
      ********* Levels *********
      **************************/
-
+    
     for (const auto &entry : std::filesystem::directory_iterator("Resources/Levels/"))
     {
         GameLevel level;
@@ -1191,6 +1191,11 @@ void Game::Update(float dt)
                             obj->setInteracted(true);
                         }
                     }
+                }
+
+                if (Player->getPosition().x + Player->Size.x > sizeLevel - 200.0f)
+                {
+                    Player->setWin(true);
                 }
 
                 if (Player->getPosition().x + Player->Size.x > sizeLevel)

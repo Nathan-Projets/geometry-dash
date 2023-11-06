@@ -34,6 +34,7 @@ void GamePlayer::Update(float dt)
     }
 }
 
+float timestamp = 0.0f;
 glm::vec2 GamePlayer::Move(float dt)
 {
     if (this->Jumping)
@@ -45,8 +46,23 @@ glm::vec2 GamePlayer::Move(float dt)
         this->CanJump(false);
     }
 
-    this->Velocity += this->Acceleration * dt;
-    this->Position += this->Velocity * dt;
+    if (this->Win)
+    {
+        timestamp += dt * 10.0f;
+
+        this->Velocity += this->Acceleration * dt;
+        this->Position.x += this->Velocity.x * dt;
+
+        glm::vec2 dir(0.0f, SCREEN_HEIGHT / 2.0f - this->Position.y + 100.0f * std::cos(timestamp));
+        this->Position.y += dir.y * dt;
+
+        this->Rotation += glm::degrees(0.013f);
+    }
+    else
+    {
+        this->Velocity += this->Acceleration * dt;
+        this->Position += this->Velocity * dt;
+    }
 
     if (this->Jumping)
     {
@@ -107,6 +123,7 @@ void GamePlayer::Reset()
     this->Rotation = 0.0f;
     this->Death = false;
     this->DeathProcessed = false;
+    this->Win = false;
     this->DeathTimer = 0.0f;
 }
 
@@ -117,6 +134,7 @@ void GamePlayer::Reset(glm::vec2 position, glm::vec2 velocity)
     this->Rotation = 0.0f;
     this->Death = false;
     this->DeathProcessed = false;
+    this->Win = false;
     this->DeathTimer = 0.0f;
 }
 
