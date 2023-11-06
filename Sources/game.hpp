@@ -22,6 +22,8 @@ using namespace irrklang;
 #include "ui_button.hpp"
 #include "ui_text.hpp"
 
+#include "rectangle.hpp"
+
 #include "slot_inventory.hpp"
 #include "game_obstacle.hpp"
 #include "game_player.hpp"

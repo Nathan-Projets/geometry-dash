@@ -54,6 +54,7 @@ void GameLevel::Delete()
 void GameLevel::Reset()
 {
     this->Pause = false;
+    this->Win = false;
     for (auto &tile : this->Tiles)
     {
         tile.second->Reset();

@@ -3,7 +3,7 @@
 /**
  * I would like to erase everything and do it all again because of the spaghetti code but I think I will move on to another game.
  * It was really fun to do, because I could focus solely on how to do things my way (it is an existing game so everything is already designed and implemented).
- * Apart from the resources took from the actual game, I didn't use any guide, so I truly feel like I improved! I want to implement lots of new things with different 
+ * Apart from the resources took from the actual game, I didn't use any guide, so I truly feel like I improved! I want to implement lots of new things with different
  * algorithms like SAT collision which I think would be nice for the triangle collision but I'll let this game in this state and try to apply everything to a new game.
  * Excuse me if you find better way to do it as I am only learning the way of game developement and enjoy :)
  */
@@ -127,6 +127,11 @@ void Game::Init()
 
     ResourceManager::LoadTexture("Resources/Textures/Dashed-Line.png", true, "line");
 
+    ResourceManager::LoadTexture("Resources/Textures/Top-Win-Border.png", true, "winbordertop");
+    ResourceManager::LoadTexture("Resources/Textures/Bottom-Win-Border.png", true, "winborderbottom");
+    ResourceManager::LoadTexture("Resources/Textures/Sides-Win-Border.png", true, "winbordersides");
+    ResourceManager::LoadTexture("Resources/Textures/Level-Complete-Title.png", true, "wintitle");
+
     /**************************
      ****** SoundEngine *******
      **************************/
@@ -185,20 +190,41 @@ void Game::Init()
     /**************************
      ********* UI WON *********
      **************************/
-
-    UIText *winText = new UIText(std::string("Level completed!"), 0.8f, TxtRenderer);
-    glm::vec2 winTextSize = TxtRenderer->computeSizeText(winText->getContent(), winText->getScale());
-    winText->setPosition(this->WindowWidth / 2 - winTextSize.x / 2, this->WindowHeight / 2 - winTextSize.y / 2);
-    winText->setColor(primaryColor);
-
-    UIText *winSubText = new UIText(std::string("Use [ENTER] to go back to menu."), 0.5f, TxtRenderer);
-    glm::vec2 winSubTextSize = TxtRenderer->computeSizeText(winSubText->getContent(), winSubText->getScale());
-    winSubText->setPosition(this->WindowWidth / 2 - winSubTextSize.x / 2, this->WindowHeight / 2 - winSubTextSize.y / 2 + winTextSize.y + 20.0f);
-    winSubText->setColor(secondaryColor);
-
     UICanvas *canvasWinInterface = new UICanvas("WinInterface");
-    canvasWinInterface->AddElement(winText);
-    canvasWinInterface->AddElement(winSubText);
+
+    UIButton *retryButton1 = new UIButton(glm::vec2(this->WindowWidth / 2.0f - 150.0f, this->WindowHeight / 2.0f + 180.0f), glm::vec2(100.0f, 101.0f));
+    retryButton1->setColor(glm::vec3(1.0f));
+    retryButton1->setShader(ResourceManager::GetShader("sprite"));
+    retryButton1->setTexture(new Texture2D(ResourceManager::GetTexture("retry")));
+    retryButton1->AddHandlerClick(
+        [this]()
+        {
+            SoundEngine->stopAllSounds();
+            SoundEngine->play2D(LevelMusics[this->Level % (LevelMusics.size() + 1)].data(), false);
+            this->Levels[this->Level].Reset();
+            Player->Reset();
+            Camera->SetPosition(glm::vec3(-6.0f * (int)SPRITE_WIDTH, (this->WindowHeight - Player->getPosition().y) * 7.4f, 0.0f));
+            this->State = GameState::GAME_ACTIVE;
+        });
+
+    canvasWinInterface->AddElement(retryButton1);
+
+    UIButton *levelsButton1 = new UIButton(glm::vec2(this->WindowWidth / 2.0f + 50.0f, this->WindowHeight / 2.0f + 180.0f), glm::vec2(100.0f, 101.0f));
+    levelsButton1->setColor(glm::vec3(1.0f));
+    levelsButton1->setShader(ResourceManager::GetShader("sprite"));
+    levelsButton1->setTexture(new Texture2D(ResourceManager::GetTexture("levels")));
+    levelsButton1->AddHandlerClick(
+        [this]()
+        {
+            this->Levels[this->Level].Reset();
+            Player->Reset();
+            Camera->SetZoom(glm::vec2(1.0f));
+            SoundEngine->stopAllSounds();
+            SoundEngine->play2D("Resources/Audio/quit.ogg", false);
+            this->State = GameState::GAME_MENU_LEVEL;
+        });
+
+    canvasWinInterface->AddElement(levelsButton1);
 
     uiRenderer->AddCanvas(canvasWinInterface);
 
@@ -264,6 +290,8 @@ void Game::Init()
     levelsButton->AddHandlerClick(
         [this]()
         {
+            this->Levels[this->Level].Reset();
+            Player->Reset();
             Camera->SetZoom(glm::vec2(1.0f));
             SoundEngine->stopAllSounds();
             SoundEngine->play2D("Resources/Audio/quit.ogg", false);
@@ -811,14 +839,37 @@ void Game::ProcessInput(float dt)
     }
     else if (this->State == GAME_WON)
     {
-        if (this->Keys[GLFW_KEY_ENTER] && !this->KeysProcessed[GLFW_KEY_ENTER])
+        bool atLeastOne = false;
+
+        auto elements = uiRenderer->GetCanvas("WinInterface")->GetElements();
+
+        for (auto &element : elements)
         {
-            Camera->SetPosition(cameraPositionMenu);
-            Camera->SetZoom(glm::vec2(1.0f));
-            this->Levels[this->Level].Win = false;
-            this->State = GAME_MENU;
-            this->KeysProcessed[GLFW_KEY_ENTER] = true;
+            UIButton *elementButton = dynamic_cast<UIButton *>(element);
+            if (elementButton)
+            {
+                if (CheckCollision(this->Mouse + glm::vec2(UICamera->GetPosition()), elementButton->getPosition(), elementButton->getSize()))
+                {
+                    if (elementButton->getVisible())
+                        atLeastOne = true;
+
+                    elementButton->setHover(true);
+
+                    if (this->MouseClick[0] && !this->MouseClickProcessed[0])
+                    {
+                        elementButton->HandleClick();
+                        elementButton->setHover(false);
+                        this->MouseClickProcessed[0] = true;
+                    }
+                }
+                else
+                {
+                    elementButton->setHover(false);
+                }
+            }
         }
+
+        this->MouseHover = atLeastOne;
     }
     else if (this->State == GAME_EDITOR)
     {
@@ -1269,6 +1320,15 @@ void Game::Render()
 
     if (this->State == GAME_WON)
     {
+        Renderer->DrawSprite(*UICamera, ResourceManager::GetTexture("levelbg"), glm::vec2((this->WindowWidth - 750.0f) / 2.0f, (this->WindowHeight - 400.0f) / 2.0f), glm::vec2(750.0f, 430.0f));
+
+        Renderer->DrawSprite(*UICamera, ResourceManager::GetTexture("winbordersides"), glm::vec2(this->WindowWidth / 2.0f + 342.0f, this->WindowHeight / 2.0f - 152.0f), glm::vec2(40.0f, 367.0f));         // Right
+        Renderer->DrawSprite(*UICamera, ResourceManager::GetTexture("winbordersides"), glm::vec2(this->WindowWidth / 2.0f - 380.0f, this->WindowHeight / 2.0f - 152.0f), glm::vec2(40.0f, 367.0f), 180.0f); // Left
+        Renderer->DrawSprite(*UICamera, ResourceManager::GetTexture("winbordertop"), glm::vec2((this->WindowWidth - 788.0f) / 2.0f, this->WindowHeight / 2.0f - 200.0f), glm::vec2(788.0f, 72.0f));
+        Renderer->DrawSprite(*UICamera, ResourceManager::GetTexture("winborderbottom"), glm::vec2((this->WindowWidth - 778.0f) / 2.0f, this->WindowHeight / 2.0f + 200.0f), glm::vec2(778.0f, 62.0f));
+
+        Renderer->DrawSprite(*UICamera, ResourceManager::GetTexture("wintitle"), glm::vec2((this->WindowWidth - 500.0f) / 2.0f, (this->WindowHeight) / 2.0f), glm::vec2(500.0f, 57.0f));
+
         uiRenderer->Render(std::string("WinInterface"), *UICamera);
     }
 }

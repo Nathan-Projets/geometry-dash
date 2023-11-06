@@ -12,7 +12,7 @@ add_executable(
     particle_generator_win_area.cpp
 )
 
-target_link_libraries(${PROJECT_NAME} PRIVATE Engine UIEngine glfw glad glm stb freetype irrKlang rapidxml)
+target_link_libraries(${PROJECT_NAME} PRIVATE Engine UIEngine EShape glfw glad glm stb freetype irrKlang rapidxml)
 
 # Copy every resources
 add_custom_target(copy_assets
