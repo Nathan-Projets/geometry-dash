@@ -42,6 +42,8 @@ const glm::vec3 hoverColor(1.0f, 0.922f, 0.631f);
 
 const glm::vec3 blueColor(0.0f, 0.784f, 1.0f);
 const glm::vec3 orangeColor(1.0f, 0.725f, 0.0f);
+const glm::vec3 red(1.0f, 0.0f, 0.0f);
+const glm::vec3 white(1.0f);
 
 const glm::vec3 cameraPositionGame(-3.0f * (int)SPRITE_WIDTH, 2.0f * SPRITE_HEIGHT, 0.0f);
 const glm::vec3 cameraPositionMenu(0.0f);
@@ -131,6 +133,10 @@ void Game::Init()
     ResourceManager::LoadTexture("Resources/Textures/Bottom-Win-Border.png", true, "winborderbottom");
     ResourceManager::LoadTexture("Resources/Textures/Sides-Win-Border.png", true, "winbordersides");
     ResourceManager::LoadTexture("Resources/Textures/Level-Complete-Title.png", true, "wintitle");
+
+    ResourceManager::LoadTexture("Resources/Textures/Selection-Block.png", true, "selection");
+    ResourceManager::LoadTexture("Resources/Textures/Left-Click.png", true, "leftclick");
+    ResourceManager::LoadTexture("Resources/Textures/Right-Click.png", true, "rightclick");
 
     /**************************
      ****** SoundEngine *******
@@ -325,7 +331,7 @@ void Game::Init()
     /**************************
      ********* Levels *********
      **************************/
-    
+
     for (const auto &entry : std::filesystem::directory_iterator("Resources/Levels/"))
     {
         GameLevel level;
@@ -922,8 +928,13 @@ void Game::ProcessInput(float dt)
         {
             int mouseX = static_cast<int>((this->Mouse[0] + Camera->GetPosition().x) / SPRITE_WIDTH); // cast unnecessary but here we go
             int mouseY = static_cast<int>((this->Mouse[1] + Camera->GetPosition().y) / SPRITE_HEIGHT);
+            if (mouseX < 0)
+                return;
 
-            glm::vec2 pos(mouseX * SPRITE_WIDTH, mouseY * SPRITE_HEIGHT);
+            if (mouseY > (SPRITE_PER_HEIGHT - 1))
+                mouseY = SPRITE_PER_HEIGHT - 1;
+
+            glm::vec2 pos(mouseX * (int)SPRITE_WIDTH, mouseY * (int)SPRITE_HEIGHT);
             glm::vec2 size(SPRITE_WIDTH, SPRITE_HEIGHT);
             glm::vec3 color(1.0f);
 
@@ -1313,14 +1324,39 @@ void Game::Render()
 
         this->Levels[this->Level].Draw(*Renderer, *Camera);
 
-        uiRenderer->Render(std::string("Editor"), *UICamera);
+        int mouseX = static_cast<int>((this->Mouse[0] + Camera->GetPosition().x) / SPRITE_WIDTH);
+        int mouseY = static_cast<int>((this->Mouse[1] + Camera->GetPosition().y) / SPRITE_HEIGHT);
 
-        // ParticlesWinArea->Draw(*Camera);
+        if ((this->Mouse[0] + Camera->GetPosition().x) < 0)
+            mouseX -= 1;
+
+        if (mouseY > (SPRITE_PER_HEIGHT - 1))
+            mouseY = SPRITE_PER_HEIGHT - 1;
+
+        Renderer->DrawSprite(*Camera, ResourceManager::GetTexture("selection"), glm::vec2(mouseX * (int)SPRITE_WIDTH, mouseY * (int)SPRITE_HEIGHT), glm::vec2(SPRITE_WIDTH, SPRITE_HEIGHT), 0.0f, mouseX < 0 ? red : white);
+
+        uiRenderer->Render(std::string("Editor"), *UICamera);
 
         for (auto slot : Slots)
         {
             slot->Render(*UICamera);
         }
+
+        auto LastSlot = Slots[Slots.size() - 1];
+
+        glm::vec2 pos(LastSlot->GetPosition().x + LastSlot->GetSize().x / 2.0f, LastSlot->GetPosition().y + LastSlot->GetSize().y);
+
+        Renderer->DrawSprite(*UICamera, ResourceManager::GetTexture("leftclick"), glm::vec2(pos.x - 31.0f, pos.y + 40.0f), glm::vec2(62.0f));
+        UIText txt("PLACE", 0.6f, TxtRenderer);
+        txt.setColor(primaryColor);
+        txt.setPosition(glm::vec2(pos.x + 31.0f + 20.0f, pos.y + 40.0f + 31.0f));
+        txt.Render(*UICamera);
+
+        Renderer->DrawSprite(*UICamera, ResourceManager::GetTexture("rightclick"), glm::vec2(pos.x - 31.0f, pos.y + 62.0f + 60.0f), glm::vec2(62.0f));
+        UIText txt2("DELETE", 0.6f, TxtRenderer);
+        txt2.setColor(primaryColor);
+        txt2.setPosition(glm::vec2(pos.x + 31.0f + 20.0f, pos.y + 60.0f + 31.0f + 62.0f));
+        txt2.Render(*UICamera);
     }
 
     if (this->State == GAME_WON)
